@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "outDir": "dist",
+    "rootDir": "src",
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "target": "ES2022",
+    "baseUrl": ".",
+    "paths": { "@app/shared": ["../../packages/shared/src"], "@app/shared/*": ["../../packages/shared/src/*"] }
+  },
+  "include": ["src", "test", "drizzle.config.ts"]
+}
