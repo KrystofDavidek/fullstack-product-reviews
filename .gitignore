@@ -13,3 +13,4 @@ coverage/
 .pnpm-store/
 playwright-report/
 test-results/
+*.tsbuildinfo
