@@ -12,21 +12,33 @@ const repoFake = (): ReviewsRepository & { _store: any } => {
   };
   return {
     _store,
-    async findProductIdBySlug(slug: string) { return _store.products.get(slug) ?? null; },
+    async findProductIdBySlug(slug: string) {
+      return _store.products.get(slug) ?? null;
+    },
     async listForProduct(productId: string, q: any) {
       const items = _store.reviews.filter((r: any) => r.productId === productId && !r.deletedAt);
-      items.sort((a: any, b: any) => q.sort === 'topRated' ? b.rating - a.rating : b.createdAt.getTime() - a.createdAt.getTime());
+      items.sort((a: any, b: any) =>
+        q.sort === 'topRated' ? b.rating - a.rating : b.createdAt.getTime() - a.createdAt.getTime(),
+      );
       const total = items.length;
       const slice = items.slice((q.page - 1) * q.pageSize, q.page * q.pageSize);
       return { items: slice.map((r: any) => ({ ...r, user: _store.users.get(r.userId) })), total };
     },
     async findActiveByUserAndProduct(userId: string, productId: string) {
-      const r = _store.reviews.find((x: any) => x.userId === userId && x.productId === productId && !x.deletedAt);
+      const r = _store.reviews.find(
+        (x: any) => x.userId === userId && x.productId === productId && !x.deletedAt,
+      );
       return r ? { ...r, user: _store.users.get(r.userId) } : null;
     },
     async create(input: any) {
       _store.seq++;
-      const r = { id: `r${_store.seq}`, ...input, createdAt: new Date(), updatedAt: new Date(), deletedAt: null };
+      const r = {
+        id: `r${_store.seq}`,
+        ...input,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        deletedAt: null,
+      };
       _store.reviews.push(r);
       return { ...r, user: _store.users.get(input.userId) };
     },
@@ -51,20 +63,26 @@ describe('ReviewsService', () => {
 
   it('create rejects when product missing', async () => {
     const svc = new ReviewsService(repoFake());
-    await expect(svc.create('missing', auth, { rating: 5, title: 't', body: 'b' })).rejects.toMatchObject({ status: 404 });
+    await expect(
+      svc.create('missing', auth, { rating: 5, title: 't', body: 'b' }),
+    ).rejects.toMatchObject({ status: 404 });
   });
 
   it('create succeeds and rejects second active review for same user/product', async () => {
     const svc = new ReviewsService(repoFake());
     const r = await svc.create('s1', auth, { rating: 5, title: 't', body: 'b' });
     expect(r.id).toBeDefined();
-    await expect(svc.create('s1', auth, { rating: 4, title: 't2', body: 'b2' })).rejects.toMatchObject({ status: 409 });
+    await expect(
+      svc.create('s1', auth, { rating: 4, title: 't2', body: 'b2' }),
+    ).rejects.toMatchObject({ status: 409 });
   });
 
   it('update rejects when not owner', async () => {
     const svc = new ReviewsService(repoFake());
     const r = await svc.create('s1', auth, { rating: 5, title: 't', body: 'b' });
-    await expect(svc.update(r.id, { id: 'u2', email: 'u2@x.y' }, { title: 'x' })).rejects.toMatchObject({ status: 403 });
+    await expect(
+      svc.update(r.id, { id: 'u2', email: 'u2@x.y' }, { title: 'x' }),
+    ).rejects.toMatchObject({ status: 403 });
   });
 
   it('update succeeds for owner', async () => {
@@ -85,6 +103,8 @@ describe('ReviewsService', () => {
   it('delete rejects when not owner', async () => {
     const svc = new ReviewsService(repoFake());
     const r = await svc.create('s1', auth, { rating: 5, title: 't', body: 'b' });
-    await expect(svc.delete(r.id, { id: 'u2', email: 'u2@x.y' })).rejects.toMatchObject({ status: 403 });
+    await expect(svc.delete(r.id, { id: 'u2', email: 'u2@x.y' })).rejects.toMatchObject({
+      status: 403,
+    });
   });
 });

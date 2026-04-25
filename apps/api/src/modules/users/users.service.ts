@@ -11,13 +11,23 @@ export class UsersService {
 
   async getById(id: string): Promise<UserDto> {
     const [u] = await this.db.select().from(users).where(eq(users.id, id)).limit(1);
-    if (!u) throw new NotFoundException({ error: { code: 'USER_NOT_FOUND', message: 'User not found' } });
-    return { id: u.id, email: u.email, name: u.name, image: u.image, createdAt: u.createdAt.toISOString() };
+    if (!u)
+      throw new NotFoundException({ error: { code: 'USER_NOT_FOUND', message: 'User not found' } });
+    return {
+      id: u.id,
+      email: u.email,
+      name: u.name,
+      image: u.image,
+      createdAt: u.createdAt.toISOString(),
+    };
   }
 
   async listMyReviews(userId: string): Promise<ReviewDto[]> {
     const me = await this.getById(userId);
-    const rows = await this.db.select().from(reviews).where(and(eq(reviews.userId, userId), isNull(reviews.deletedAt)));
+    const rows = await this.db
+      .select()
+      .from(reviews)
+      .where(and(eq(reviews.userId, userId), isNull(reviews.deletedAt)));
     return rows.map((r) => ({
       id: r.id,
       productId: r.productId,

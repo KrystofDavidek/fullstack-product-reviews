@@ -16,7 +16,9 @@ export class AuthController {
   @Post('register')
   @HttpCode(201)
   @UsePipes(new ZodValidationPipe(RegisterInput))
-  register(@Body() body: RegisterInput) { return this.svc.register(body); }
+  register(@Body() body: RegisterInput) {
+    return this.svc.register(body);
+  }
 
   @Post('verify-credentials')
   @HttpCode(200)
@@ -30,5 +32,7 @@ export class AuthController {
   @Post('upsert-oauth')
   @HttpCode(200)
   @UsePipes(new ZodValidationPipe(UpsertOAuthInput))
-  upsert(@Body() body: UpsertOAuthInput) { return this.svc.upsertOAuth(body); }
+  upsert(@Body() body: UpsertOAuthInput) {
+    return this.svc.upsertOAuth(body);
+  }
 }

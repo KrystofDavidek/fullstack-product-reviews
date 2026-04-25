@@ -11,7 +11,10 @@ interface FetchOpts extends RequestInit {
 async function callPublic<T>(path: string, init: FetchOpts = {}): Promise<T> {
   const res = await fetch(`${base}${path}`, {
     ...init,
-    headers: { 'content-type': 'application/json', ...(init.headers as Record<string, string> | undefined) },
+    headers: {
+      'content-type': 'application/json',
+      ...(init.headers as Record<string, string> | undefined),
+    },
   });
   if (!res.ok) throw new Error(`API ${path} failed: ${res.status}`);
   return res.json() as Promise<T>;
@@ -20,7 +23,10 @@ async function callPublic<T>(path: string, init: FetchOpts = {}): Promise<T> {
 async function callAuthed<T>(path: string, init: RequestInit = {}): Promise<T> {
   const session = await auth();
   const apiToken = (session as any)?.apiToken as string | undefined;
-  const headers: Record<string, string> = { 'content-type': 'application/json', ...(init.headers as Record<string, string> | undefined) };
+  const headers: Record<string, string> = {
+    'content-type': 'application/json',
+    ...(init.headers as Record<string, string> | undefined),
+  };
   if (apiToken) headers.Authorization = `Bearer ${apiToken}`;
   const res = await fetch(`${base}${path}`, { ...init, headers, cache: init.cache ?? 'no-store' });
   if (!res.ok) throw new Error(`API ${path} failed: ${res.status}`);
@@ -40,7 +46,9 @@ export const apiServerPublic = {
  */
 export const apiServer = {
   get: <T>(path: string, opts?: RequestInit) => callAuthed<T>(path, { ...opts, method: 'GET' }),
-  post: <T>(path: string, body: unknown) => callAuthed<T>(path, { method: 'POST', body: JSON.stringify(body) }),
-  patch: <T>(path: string, body: unknown) => callAuthed<T>(path, { method: 'PATCH', body: JSON.stringify(body) }),
+  post: <T>(path: string, body: unknown) =>
+    callAuthed<T>(path, { method: 'POST', body: JSON.stringify(body) }),
+  patch: <T>(path: string, body: unknown) =>
+    callAuthed<T>(path, { method: 'PATCH', body: JSON.stringify(body) }),
   delete: (path: string) => callAuthed<unknown>(path, { method: 'DELETE' }),
 };

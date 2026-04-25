@@ -3,7 +3,10 @@ import { revalidatePath } from 'next/cache';
 import { CreateReviewInput, type ReviewDto } from '@app/shared';
 import { apiServer } from '@/lib/api-server';
 
-export async function submitReviewAction(slug: string, input: unknown): Promise<{ ok: true; review: ReviewDto } | { ok: false; error: string }> {
+export async function submitReviewAction(
+  slug: string,
+  input: unknown,
+): Promise<{ ok: true; review: ReviewDto } | { ok: false; error: string }> {
   const parsed = CreateReviewInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: 'Invalid input' };
   try {

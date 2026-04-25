@@ -27,15 +27,26 @@ const drizzleAuthRepo = (db: Db): AuthRepository => ({
   async upsertOAuth({ sub, email, name, image }) {
     const [bySub] = await db.select().from(users).where(eq(users.googleSub, sub)).limit(1);
     if (bySub) {
-      const [updated] = await db.update(users).set({ name, image, updatedAt: new Date() }).where(eq(users.id, bySub.id)).returning();
+      const [updated] = await db
+        .update(users)
+        .set({ name, image, updatedAt: new Date() })
+        .where(eq(users.id, bySub.id))
+        .returning();
       return updated;
     }
     const [byEmail] = await db.select().from(users).where(eq(users.email, email)).limit(1);
     if (byEmail) {
-      const [updated] = await db.update(users).set({ googleSub: sub, name, image: image ?? byEmail.image, updatedAt: new Date() }).where(eq(users.id, byEmail.id)).returning();
+      const [updated] = await db
+        .update(users)
+        .set({ googleSub: sub, name, image: image ?? byEmail.image, updatedAt: new Date() })
+        .where(eq(users.id, byEmail.id))
+        .returning();
       return updated;
     }
-    const [created] = await db.insert(users).values({ email, name, image, googleSub: sub }).returning();
+    const [created] = await db
+      .insert(users)
+      .values({ email, name, image, googleSub: sub })
+      .returning();
     return created;
   },
 });
@@ -45,7 +56,10 @@ const drizzleAuthRepo = (db: Db): AuthRepository => ({
     PassportModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
-      useFactory: (c: ConfigService) => ({ secret: c.getOrThrow<string>('JWT_SECRET'), signOptions: { expiresIn: '1h' } }),
+      useFactory: (c: ConfigService) => ({
+        secret: c.getOrThrow<string>('JWT_SECRET'),
+        signOptions: { expiresIn: '1h' },
+      }),
     }),
   ],
   controllers: [AuthController],

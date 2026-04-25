@@ -16,7 +16,10 @@ import { JwtAuthGuard } from './modules/auth/jwt-auth.guard';
     LoggerModule.forRoot({
       pinoHttp: {
         level: process.env.LOG_LEVEL ?? 'info',
-        transport: process.env.NODE_ENV === 'production' ? undefined : { target: 'pino-pretty', options: { singleLine: true } },
+        transport:
+          process.env.NODE_ENV === 'production'
+            ? undefined
+            : { target: 'pino-pretty', options: { singleLine: true } },
         autoLogging: true,
         genReqId: (req) => (req.headers['x-request-id'] as string) ?? crypto.randomUUID(),
       },

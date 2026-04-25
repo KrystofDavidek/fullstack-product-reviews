@@ -1,4 +1,11 @@
-import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+  HttpStatus,
+  Logger,
+} from '@nestjs/common';
 
 interface ResponseLike {
   status(code: number): { json(body: unknown): unknown };
@@ -16,7 +23,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
       if (typeof body === 'object' && body !== null && 'error' in (body as object)) {
         return res.status(status).json(body);
       }
-      const message = typeof body === 'string' ? body : (body as any).message ?? exception.message;
+      const message =
+        typeof body === 'string' ? body : ((body as any).message ?? exception.message);
       return res.status(status).json({ error: { code: this.codeFor(status), message } });
     }
     this.logger.error(exception instanceof Error ? exception.stack : String(exception));
@@ -26,12 +34,18 @@ export class HttpExceptionFilter implements ExceptionFilter {
   }
   private codeFor(status: number): string {
     switch (status) {
-      case 400: return 'BAD_REQUEST';
-      case 401: return 'UNAUTHORIZED';
-      case 403: return 'FORBIDDEN';
-      case 404: return 'NOT_FOUND';
-      case 409: return 'CONFLICT';
-      default: return 'HTTP_ERROR';
+      case 400:
+        return 'BAD_REQUEST';
+      case 401:
+        return 'UNAUTHORIZED';
+      case 403:
+        return 'FORBIDDEN';
+      case 404:
+        return 'NOT_FOUND';
+      case 409:
+        return 'CONFLICT';
+      default:
+        return 'HTTP_ERROR';
     }
   }
 }

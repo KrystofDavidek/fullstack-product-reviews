@@ -3,7 +3,10 @@ import type { Metadata } from 'next';
 import { Toaster } from 'sonner';
 import { Providers } from '@/providers/providers';
 
-export const metadata: Metadata = { title: 'Product Reviews', description: 'A demo product review system' };
+export const metadata: Metadata = {
+  title: 'Product Reviews',
+  description: 'A demo product review system',
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

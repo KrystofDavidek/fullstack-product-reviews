@@ -16,7 +16,9 @@ export default async function MyReviewsPage() {
       <ul className="space-y-3">
         {reviews.map((r) => (
           <li key={r.id} className="rounded border p-4">
-            <Link className="font-semibold hover:underline" href={`/products/${r.productId}`}>{r.title}</Link>
+            <Link className="font-semibold hover:underline" href={`/products/${r.productId}`}>
+              {r.title}
+            </Link>
             <p className="text-sm">★ {r.rating}</p>
             <p className="text-sm text-neutral-700">{r.body}</p>
           </li>

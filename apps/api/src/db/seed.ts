@@ -9,9 +9,23 @@ async function main() {
   const { db, pool } = createDb(url);
 
   const hash = await argon2.hash('password1', { type: argon2.argon2id });
-  const [u1] = await db.insert(users).values({ email: 'alice@example.com', name: 'Alice', passwordHash: hash }).returning();
-  const [u2] = await db.insert(users).values({ email: 'bob@example.com', name: 'Bob', googleSub: 'google-bob' }).returning();
-  const [u3] = await db.insert(users).values({ email: 'carol@example.com', name: 'Carol', passwordHash: hash, googleSub: 'google-carol' }).returning();
+  const [u1] = await db
+    .insert(users)
+    .values({ email: 'alice@example.com', name: 'Alice', passwordHash: hash })
+    .returning();
+  const [u2] = await db
+    .insert(users)
+    .values({ email: 'bob@example.com', name: 'Bob', googleSub: 'google-bob' })
+    .returning();
+  const [u3] = await db
+    .insert(users)
+    .values({
+      email: 'carol@example.com',
+      name: 'Carol',
+      passwordHash: hash,
+      googleSub: 'google-carol',
+    })
+    .returning();
 
   const productSeeds = Array.from({ length: 10 }).map((_, i) => ({
     slug: `product-${i + 1}`,
@@ -40,4 +54,7 @@ async function main() {
   console.log('seeded');
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

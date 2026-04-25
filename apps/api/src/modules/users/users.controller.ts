@@ -10,8 +10,12 @@ export class UsersController {
   constructor(private readonly svc: UsersService) {}
 
   @Get()
-  me(@CurrentUser() user: AuthUser) { return this.svc.getById(user.id); }
+  me(@CurrentUser() user: AuthUser) {
+    return this.svc.getById(user.id);
+  }
 
   @Get('reviews')
-  myReviews(@CurrentUser() user: AuthUser) { return this.svc.listMyReviews(user.id); }
+  myReviews(@CurrentUser() user: AuthUser) {
+    return this.svc.listMyReviews(user.id);
+  }
 }

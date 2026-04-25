@@ -12,8 +12,12 @@ export class ProductsController {
   constructor(private readonly svc: ProductsService) {}
 
   @Get()
-  list(@Query(new ZodValidationPipe(ProductsListQuery)) q: ProductsListQuery) { return this.svc.list(q); }
+  list(@Query(new ZodValidationPipe(ProductsListQuery)) q: ProductsListQuery) {
+    return this.svc.list(q);
+  }
 
   @Get(':slug')
-  bySlug(@Param('slug') slug: string) { return this.svc.getBySlug(slug); }
+  bySlug(@Param('slug') slug: string) {
+    return this.svc.getBySlug(slug);
+  }
 }

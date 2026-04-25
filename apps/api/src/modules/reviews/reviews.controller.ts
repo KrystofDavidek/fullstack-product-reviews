@@ -13,19 +13,30 @@ export class ReviewsController {
 
   @Public()
   @Get('products/:slug/reviews')
-  list(@Param('slug') slug: string, @Query(new ZodValidationPipe(ReviewsListQuery)) q: ReviewsListQuery) {
+  list(
+    @Param('slug') slug: string,
+    @Query(new ZodValidationPipe(ReviewsListQuery)) q: ReviewsListQuery,
+  ) {
     return this.svc.listForSlug(slug, q);
   }
 
   @ApiBearerAuth()
   @Post('products/:slug/reviews')
-  create(@Param('slug') slug: string, @CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(CreateReviewInput)) body: CreateReviewInput) {
+  create(
+    @Param('slug') slug: string,
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(CreateReviewInput)) body: CreateReviewInput,
+  ) {
     return this.svc.create(slug, user, body);
   }
 
   @ApiBearerAuth()
   @Patch('reviews/:id')
-  update(@Param('id') id: string, @CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(UpdateReviewInput)) body: UpdateReviewInput) {
+  update(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(UpdateReviewInput)) body: UpdateReviewInput,
+  ) {
     return this.svc.update(id, user, body);
   }
 

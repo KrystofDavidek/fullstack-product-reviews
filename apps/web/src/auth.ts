@@ -19,14 +19,22 @@ async function signApiToken(user: { id: string; email: string }): Promise<string
 const config: NextAuthConfig = {
   trustHost: true,
   providers: [
-    Google({ clientId: process.env.GOOGLE_CLIENT_ID ?? '', clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? '' }),
+    Google({
+      clientId: process.env.GOOGLE_CLIENT_ID ?? '',
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? '',
+    }),
     Credentials({
       credentials: { email: {}, password: {} },
       async authorize(credentials) {
         const parsed = VerifyCredentialsInput.safeParse(credentials);
         if (!parsed.success) return null;
-        const { user } = await internalPost<{ user: UserDto | null }>('/auth/verify-credentials', parsed.data);
-        return user ? { id: user.id, email: user.email, name: user.name, image: user.image ?? undefined } : null;
+        const { user } = await internalPost<{ user: UserDto | null }>(
+          '/auth/verify-credentials',
+          parsed.data,
+        );
+        return user
+          ? { id: user.id, email: user.email, name: user.name, image: user.image ?? undefined }
+          : null;
       },
     }),
   ],
@@ -49,7 +57,10 @@ const config: NextAuthConfig = {
     async jwt({ token, user }) {
       if (user?.id) {
         token.userId = user.id as string;
-        (token as any).apiToken = await signApiToken({ id: user.id as string, email: user.email as string });
+        (token as any).apiToken = await signApiToken({
+          id: user.id as string,
+          email: user.email as string,
+        });
       }
       return token;
     },

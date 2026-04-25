@@ -9,7 +9,9 @@ export class InternalAuthGuard implements CanActivate {
     const provided = req.headers['x-internal-secret'];
     const expected = this.config.getOrThrow<string>('INTERNAL_API_SECRET');
     if (!provided || provided !== expected) {
-      throw new UnauthorizedException({ error: { code: 'INTERNAL_AUTH_FAILED', message: 'Bad internal secret' } });
+      throw new UnauthorizedException({
+        error: { code: 'INTERNAL_AUTH_FAILED', message: 'Bad internal secret' },
+      });
     }
     return true;
   }

@@ -2,8 +2,26 @@ import { ProductsService, ProductsRepository } from './products.service';
 
 const fakeRepo = (): ProductsRepository & { _products: any[] } => {
   const _products = [
-    { id: 'p1', slug: 'a', name: 'A', description: 'a desc', imageUrl: null, avgRating: 4.5, reviewCount: 10, createdAt: new Date('2026-01-01') },
-    { id: 'p2', slug: 'b', name: 'B', description: 'b desc', imageUrl: null, avgRating: 4.8, reviewCount: 3, createdAt: new Date('2026-02-01') },
+    {
+      id: 'p1',
+      slug: 'a',
+      name: 'A',
+      description: 'a desc',
+      imageUrl: null,
+      avgRating: 4.5,
+      reviewCount: 10,
+      createdAt: new Date('2026-01-01'),
+    },
+    {
+      id: 'p2',
+      slug: 'b',
+      name: 'B',
+      description: 'b desc',
+      imageUrl: null,
+      avgRating: 4.8,
+      reviewCount: 3,
+      createdAt: new Date('2026-02-01'),
+    },
   ];
   return {
     _products,
@@ -11,7 +29,11 @@ const fakeRepo = (): ProductsRepository & { _products: any[] } => {
       let rows = [..._products];
       const qq = q.q;
       if (qq) rows = rows.filter((r) => r.name.toLowerCase().includes(qq.toLowerCase()));
-      rows.sort((a, b) => q.sort === 'topRated' ? (b.avgRating ?? 0) - (a.avgRating ?? 0) : b.createdAt.getTime() - a.createdAt.getTime());
+      rows.sort((a, b) =>
+        q.sort === 'topRated'
+          ? (b.avgRating ?? 0) - (a.avgRating ?? 0)
+          : b.createdAt.getTime() - a.createdAt.getTime(),
+      );
       const total = rows.length;
       const items = rows.slice((q.page - 1) * q.pageSize, q.page * q.pageSize);
       return { items, total };

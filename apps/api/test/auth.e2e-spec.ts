@@ -4,8 +4,12 @@ import { buildApp } from './utils';
 
 describe('Auth (e2e)', () => {
   let app: INestApplication;
-  beforeAll(async () => { app = await buildApp(); });
-  afterAll(async () => { await app.close(); });
+  beforeAll(async () => {
+    app = await buildApp();
+  });
+  afterAll(async () => {
+    await app.close();
+  });
 
   const email = `e2e-${Date.now()}@example.com`;
 

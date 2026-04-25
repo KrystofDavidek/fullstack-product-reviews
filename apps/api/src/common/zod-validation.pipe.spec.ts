@@ -10,8 +10,10 @@ describe('ZodValidationPipe', () => {
   });
   it('throws BadRequestException with code VALIDATION_FAILED on invalid input', () => {
     const pipe = new ZodValidationPipe(schema);
-    try { pipe.transform({ a: 1 }); fail('expected throw'); }
-    catch (e: any) {
+    try {
+      pipe.transform({ a: 1 });
+      fail('expected throw');
+    } catch (e: any) {
       expect(e).toBeInstanceOf(BadRequestException);
       expect(e.getResponse()).toMatchObject({ error: { code: 'VALIDATION_FAILED' } });
     }

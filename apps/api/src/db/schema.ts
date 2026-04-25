@@ -1,5 +1,18 @@
 import { sql } from 'drizzle-orm';
-import { check, index, pgTable, pgView, smallint, text, timestamp, uniqueIndex, uuid, varchar, integer, numeric } from 'drizzle-orm/pg-core';
+import {
+  check,
+  index,
+  pgTable,
+  pgView,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
+  integer,
+  numeric,
+} from 'drizzle-orm/pg-core';
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -26,8 +39,12 @@ export const reviews = pgTable(
   'reviews',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
-    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
     rating: smallint('rating').notNull(),
     title: varchar('title', { length: 120 }).notNull(),
     body: varchar('body', { length: 2000 }).notNull(),
@@ -37,9 +54,13 @@ export const reviews = pgTable(
   },
   (t) => ({
     ratingRange: check('reviews_rating_range', sql`${t.rating} BETWEEN 1 AND 5`),
-    productCreatedIdx: index('reviews_product_created_idx').on(t.productId, t.createdAt).where(sql`${t.deletedAt} IS NULL`),
+    productCreatedIdx: index('reviews_product_created_idx')
+      .on(t.productId, t.createdAt)
+      .where(sql`${t.deletedAt} IS NULL`),
     userIdx: index('reviews_user_idx').on(t.userId),
-    oneActiveReviewPerUserPerProduct: uniqueIndex('reviews_active_unique').on(t.productId, t.userId).where(sql`${t.deletedAt} IS NULL`),
+    oneActiveReviewPerUserPerProduct: uniqueIndex('reviews_active_unique')
+      .on(t.productId, t.userId)
+      .where(sql`${t.deletedAt} IS NULL`),
   }),
 );
 
@@ -47,4 +68,6 @@ export const productRatingStats = pgView('product_rating_stats', {
   productId: uuid('product_id').notNull(),
   avgRating: numeric('avg_rating', { precision: 3, scale: 2 }),
   reviewCount: integer('review_count').notNull(),
-}).as(sql`SELECT product_id, AVG(rating)::numeric(3,2) AS avg_rating, COUNT(*)::int AS review_count FROM reviews WHERE deleted_at IS NULL GROUP BY product_id`);
+}).as(
+  sql`SELECT product_id, AVG(rating)::numeric(3,2) AS avg_rating, COUNT(*)::int AS review_count FROM reviews WHERE deleted_at IS NULL GROUP BY product_id`,
+);

@@ -13,7 +13,8 @@ export const PG_POOL = Symbol('PG_POOL');
   providers: [
     {
       provide: PG_POOL,
-      useFactory: (config: ConfigService) => new Pool({ connectionString: config.getOrThrow<string>('DATABASE_URL'), max: 10 }),
+      useFactory: (config: ConfigService) =>
+        new Pool({ connectionString: config.getOrThrow<string>('DATABASE_URL'), max: 10 }),
       inject: [ConfigService],
     },
     {

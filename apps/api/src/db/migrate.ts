@@ -10,4 +10,7 @@ async function main() {
   await pool.end();
   console.log('migrations applied');
 }
-main().catch((e) => { console.error(e); process.exit(1); });
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

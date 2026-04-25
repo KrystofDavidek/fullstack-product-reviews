@@ -4,11 +4,18 @@ import { useState } from 'react';
 import type { Page, ReviewDto } from '@app/shared';
 import { apiBrowser } from '@/lib/api-browser';
 
-export function ReviewList({ slug, initialFirstPage }: { slug: string; initialFirstPage: Page<ReviewDto> }) {
+export function ReviewList({
+  slug,
+  initialFirstPage,
+}: {
+  slug: string;
+  initialFirstPage: Page<ReviewDto>;
+}) {
   const [page, setPage] = useState(1);
   const { data } = useQuery({
     queryKey: ['reviews', slug, page],
-    queryFn: () => apiBrowser.get<Page<ReviewDto>>(`/products/${slug}/reviews?page=${page}&pageSize=10`),
+    queryFn: () =>
+      apiBrowser.get<Page<ReviewDto>>(`/products/${slug}/reviews?page=${page}&pageSize=10`),
     placeholderData: keepPreviousData,
     initialData: page === 1 ? initialFirstPage : undefined,
   });
@@ -27,9 +34,23 @@ export function ReviewList({ slug, initialFirstPage }: { slug: string; initialFi
         </article>
       ))}
       <div className="flex justify-between">
-        <button className="rounded border px-3 py-1 disabled:opacity-50" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>Prev</button>
-        <span>Page {page} / {last}</span>
-        <button className="rounded border px-3 py-1 disabled:opacity-50" onClick={() => setPage((p) => Math.min(last, p + 1))} disabled={page >= last}>Next</button>
+        <button
+          className="rounded border px-3 py-1 disabled:opacity-50"
+          onClick={() => setPage((p) => Math.max(1, p - 1))}
+          disabled={page === 1}
+        >
+          Prev
+        </button>
+        <span>
+          Page {page} / {last}
+        </span>
+        <button
+          className="rounded border px-3 py-1 disabled:opacity-50"
+          onClick={() => setPage((p) => Math.min(last, p + 1))}
+          disabled={page >= last}
+        >
+          Next
+        </button>
       </div>
     </div>
   );
