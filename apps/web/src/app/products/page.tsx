@@ -1,6 +1,6 @@
-import Link from 'next/link';
 import { apiServerPublic } from '@/lib/api-server';
 import type { Page, ProductSummary } from '@app/shared';
+import { ProductCard } from '@/components/product-card';
 
 export const revalidate = 60;
 
@@ -10,18 +10,19 @@ export default async function ProductsPage() {
     { next: { revalidate: 60 } },
   );
   return (
-    <main className="mx-auto max-w-4xl p-8">
-      <h1 className="mb-6 text-2xl font-bold">Products</h1>
-      <ul className="grid gap-4 sm:grid-cols-2">
+    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <div className="mb-8 flex items-end justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Products</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {data.total} item{data.total === 1 ? '' : 's'} in the catalog
+          </p>
+        </div>
+      </div>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {data.items.map((p) => (
-          <li key={p.id} className="rounded border p-4">
-            <Link href={`/products/${p.slug}`} className="text-lg font-semibold hover:underline">
-              {p.name}
-            </Link>
-            <p className="mt-2 text-sm text-neutral-600">{p.description}</p>
-            <p className="mt-2 text-sm">
-              ★ {p.avgRating ?? '—'} ({p.reviewCount})
-            </p>
+          <li key={p.id}>
+            <ProductCard product={p} />
           </li>
         ))}
       </ul>

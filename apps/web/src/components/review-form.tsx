@@ -1,12 +1,44 @@
 'use client';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CreateReviewInput } from '@app/shared';
+import { Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { submitReviewAction } from '@/lib/server-actions/reviews';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
+
+function StarPicker({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  return (
+    <div className="flex items-center gap-1" role="radiogroup" aria-label="Rating">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button
+          key={n}
+          type="button"
+          role="radio"
+          aria-checked={value === n}
+          aria-label={`${n} star${n === 1 ? '' : 's'}`}
+          onClick={() => onChange(n)}
+          className="rounded p-1 transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Star
+            className={cn(
+              'h-7 w-7',
+              n <= value ? 'fill-yellow-500 text-yellow-500' : 'text-neutral-300',
+            )}
+          />
+        </button>
+      ))}
+      <span className="ml-2 text-sm text-muted-foreground">{value} of 5</span>
+    </div>
+  );
+}
 
 export function ReviewForm({ slug }: { slug: string }) {
-  const { register, handleSubmit, formState } = useForm<CreateReviewInput>({
+  const { register, handleSubmit, control, formState } = useForm<CreateReviewInput>({
     resolver: zodResolver(CreateReviewInput),
     defaultValues: { rating: 5, title: '', body: '' },
   });
@@ -19,31 +51,40 @@ export function ReviewForm({ slug }: { slug: string }) {
     }
   };
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <select
-        className="w-full rounded border p-2"
-        {...register('rating', { valueAsNumber: true })}
-      >
-        {[1, 2, 3, 4, 5].map((n) => (
-          <option key={n} value={n}>
-            {n} ★
-          </option>
-        ))}
-      </select>
-      <input className="w-full rounded border p-2" placeholder="title" {...register('title')} />
-      <textarea
-        className="w-full rounded border p-2"
-        placeholder="body"
-        rows={5}
-        {...register('body')}
-      />
-      <button
-        className="rounded bg-black px-4 py-2 text-white"
-        type="submit"
-        disabled={formState.isSubmitting}
-      >
-        {formState.isSubmitting ? 'Submitting…' : 'Submit'}
-      </button>
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <div className="space-y-2">
+        <Label>Rating</Label>
+        <Controller
+          control={control}
+          name="rating"
+          render={({ field }) => <StarPicker value={field.value} onChange={field.onChange} />}
+        />
+        {formState.errors.rating && (
+          <p className="text-sm text-destructive">{formState.errors.rating.message}</p>
+        )}
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="review-title">Title</Label>
+        <Input id="review-title" placeholder="Sum it up in a few words" {...register('title')} />
+        {formState.errors.title && (
+          <p className="text-sm text-destructive">{formState.errors.title.message}</p>
+        )}
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="review-body">Your review</Label>
+        <Textarea
+          id="review-body"
+          rows={6}
+          placeholder="What did you like or dislike?"
+          {...register('body')}
+        />
+        {formState.errors.body && (
+          <p className="text-sm text-destructive">{formState.errors.body.message}</p>
+        )}
+      </div>
+      <Button type="submit" disabled={formState.isSubmitting}>
+        {formState.isSubmitting ? 'Submitting…' : 'Submit review'}
+      </Button>
     </form>
   );
 }
