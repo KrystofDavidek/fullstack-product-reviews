@@ -21,7 +21,59 @@ Seeded users (password `password1`):
 - bob@example.com (Google demo, sub `google-bob`)
 - carol@example.com (both credentials and Google)
 
-To run locally without Docker: start a Postgres on 5432, run `pnpm install && pnpm --filter @app/shared build && pnpm --filter @app/api db:migrate && pnpm --filter @app/api db:seed && pnpm dev`.
+## Development mode
+
+For an iterative dev loop with watch-mode reloads on both API and web:
+
+```bash
+# 1. Start Postgres only (dev compose just runs Postgres, leaves api/web to pnpm)
+docker compose -f docker-compose.dev.yml up -d
+# or run your own Postgres on :5432 with creds reviews/reviews/reviews
+
+# 2. Install + build the shared package once
+pnpm install
+pnpm --filter @app/shared build
+
+# 3. Set up env files
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env.local
+
+# 4. Initialise the DB
+pnpm --filter @app/api db:migrate
+pnpm --filter @app/api db:seed
+
+# 5. Run API + web in parallel watch mode
+pnpm dev
+```
+
+- API hot-reloads on `apps/api/src/**` via `nest start --watch`.
+- Web hot-reloads on `apps/web/src/**` via `next dev`.
+- After changing `packages/shared/**`, re-run `pnpm --filter @app/shared build` (the shared package is consumed via its `dist/` artifacts on the API side).
+
+Single-workspace dev:
+
+```bash
+pnpm --filter @app/api dev    # API only on :3001
+pnpm --filter @app/web dev    # Web only on :3000
+```
+
+Useful dev commands:
+
+```bash
+pnpm typecheck                                 # all workspaces
+pnpm --filter @app/api test                    # API unit tests (in-memory)
+pnpm --filter @app/api test:e2e                # API e2e (needs Postgres)
+pnpm --filter @app/web e2e:install             # one-time Playwright browser install
+pnpm --filter @app/web e2e                     # smoke test (needs API + web running)
+```
+
+You'll need a `docker-compose.dev.yml` with just Postgres for step 1; if it isn't checked in yet, the equivalent one-liner is:
+
+```bash
+docker run --rm -d --name pg-reviews -p 5432:5432 \
+  -e POSTGRES_USER=reviews -e POSTGRES_PASSWORD=reviews -e POSTGRES_DB=reviews \
+  postgres:16-alpine
+```
 
 ## Architecture
 
