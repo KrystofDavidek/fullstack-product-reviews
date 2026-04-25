@@ -31,7 +31,7 @@ export function ReviewCta({ slug }: { slug: string }) {
   }
 
   const existing = data?.find((r) => r.product.slug === slug);
-  const label = existing ? 'Edit your review' : 'Write a review';
+  const label = existing ? 'Update review' : 'Write a review';
 
   return (
     <Button asChild size="lg">
