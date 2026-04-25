@@ -4,7 +4,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { CreateReviewInput } from '@app/shared';
 import { Star } from 'lucide-react';
 import { toast } from 'sonner';
-import { submitReviewAction } from '@/lib/server-actions/reviews';
+import { useState } from 'react';
+import {
+  deleteReviewAction,
+  submitReviewAction,
+  updateReviewAction,
+} from '@/lib/server-actions/reviews';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -33,17 +38,43 @@ function StarPicker({ value, onChange }: { value: number; onChange: (n: number) 
   );
 }
 
-export function ReviewForm({ slug }: { slug: string }) {
+export type ReviewFormExisting = {
+  id: string;
+  rating: number;
+  title: string;
+  body: string;
+};
+
+export function ReviewForm({ slug, existing }: { slug: string; existing?: ReviewFormExisting }) {
+  const isEdit = Boolean(existing);
+  const [isDeleting, setIsDeleting] = useState(false);
   const { register, handleSubmit, control, formState } = useForm<CreateReviewInput>({
     resolver: zodResolver(CreateReviewInput),
-    defaultValues: { rating: 5, title: '', body: '' },
+    defaultValues: existing
+      ? { rating: existing.rating, title: existing.title, body: existing.body }
+      : { rating: 5, title: '', body: '' },
   });
   const onSubmit = async (v: CreateReviewInput) => {
-    const res = await submitReviewAction(slug, v);
+    const res = existing
+      ? await updateReviewAction(existing.id, slug, v)
+      : await submitReviewAction(slug, v);
     if (!res.ok) toast.error(res.error);
     else {
-      toast.success('Review submitted');
+      toast.success(isEdit ? 'Review updated' : 'Review submitted');
       window.location.href = `/products/${slug}`;
+    }
+  };
+  const onDelete = async () => {
+    if (!existing) return;
+    if (!window.confirm('Delete your review? This cannot be undone.')) return;
+    setIsDeleting(true);
+    try {
+      await deleteReviewAction(existing.id, slug);
+    } catch (e: any) {
+      // NEXT_REDIRECT throws are expected; rethrow to let Next handle navigation
+      if (e?.digest?.startsWith?.('NEXT_REDIRECT')) throw e;
+      toast.error(e?.message ?? 'Failed to delete review');
+      setIsDeleting(false);
     }
   };
   return (
@@ -90,9 +121,28 @@ export function ReviewForm({ slug }: { slug: string }) {
               <p className="text-sm text-destructive">{formState.errors.body.message}</p>
             )}
           </div>
-          <Button type="submit" size="lg" disabled={formState.isSubmitting}>
-            {formState.isSubmitting ? 'Submitting…' : 'Submit review'}
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" size="lg" disabled={formState.isSubmitting || isDeleting}>
+              {formState.isSubmitting
+                ? isEdit
+                  ? 'Updating…'
+                  : 'Submitting…'
+                : isEdit
+                  ? 'Update review'
+                  : 'Submit review'}
+            </Button>
+            {isEdit && (
+              <Button
+                type="button"
+                size="lg"
+                variant="outline"
+                onClick={onDelete}
+                disabled={isDeleting || formState.isSubmitting}
+              >
+                {isDeleting ? 'Deleting…' : 'Delete review'}
+              </Button>
+            )}
+          </div>
         </form>
       </CardContent>
     </Card>

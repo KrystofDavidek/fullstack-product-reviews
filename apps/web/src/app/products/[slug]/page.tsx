@@ -1,9 +1,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, PenSquare } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { apiServerPublic } from '@/lib/api-server';
 import type { Page, ProductSummary, ReviewDto } from '@app/shared';
 import { ReviewList } from '@/components/review-list';
+import { ReviewCta } from '@/components/review-cta';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -89,12 +90,7 @@ export default async function ProductPage({ params }: { params: { slug: string }
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Button asChild size="lg">
-              <Link href={`/products/${product.slug}/review/new`}>
-                <PenSquare className="h-4 w-4" />
-                Write a review
-              </Link>
-            </Button>
+            <ReviewCta slug={product.slug} />
             <Button asChild size="lg" variant="outline">
               <Link href="/products">
                 <ArrowLeft className="h-4 w-4" />
