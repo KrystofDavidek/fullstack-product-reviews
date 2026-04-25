@@ -10,6 +10,10 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   app.useLogger(app.get(Logger));
   app.useGlobalFilters(new HttpExceptionFilter());
+  app.enableCors({
+    origin: process.env.WEB_ORIGIN ?? 'http://localhost:3000',
+    credentials: true,
+  });
   const docConfig = new DocumentBuilder()
     .setTitle('Product Reviews API')
     .setDescription('REST API for the product reviews system')
