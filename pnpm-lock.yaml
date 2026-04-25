@@ -44,6 +44,9 @@ importers:
       argon2:
         specifier: 0.41.1
         version: 0.41.1
+      dotenv:
+        specifier: 16.4.5
+        version: 16.4.5
       drizzle-orm:
         specifier: 0.36.0
         version: 0.36.0(@types/pg@8.11.10)(pg@8.13.0)

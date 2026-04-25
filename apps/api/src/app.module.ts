@@ -1,0 +1,25 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { LoggerModule } from 'nestjs-pino';
+import { loadEnv } from './config/env';
+import { DbModule } from './db/db.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      cache: true,
+      validate: (raw) => loadEnv(raw),
+    }),
+    LoggerModule.forRoot({
+      pinoHttp: {
+        level: process.env.LOG_LEVEL ?? 'info',
+        transport: process.env.NODE_ENV === 'production' ? undefined : { target: 'pino-pretty', options: { singleLine: true } },
+        autoLogging: true,
+        genReqId: (req) => (req.headers['x-request-id'] as string) ?? crypto.randomUUID(),
+      },
+    }),
+    DbModule,
+  ],
+})
+export class AppModule {}
