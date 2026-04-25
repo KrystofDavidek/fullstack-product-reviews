@@ -1,11 +1,11 @@
 import Link from 'next/link';
-import { apiServer } from '@/lib/api-server';
+import { apiServerPublic } from '@/lib/api-server';
 import type { Page, ProductSummary } from '@app/shared';
 
 export const revalidate = 60;
 
 export default async function ProductsPage() {
-  const data = await apiServer.get<Page<ProductSummary>>('/products?page=1&pageSize=20&sort=newest');
+  const data = await apiServerPublic.get<Page<ProductSummary>>('/products?page=1&pageSize=20&sort=newest', { next: { revalidate: 60 } });
   return (
     <main className="mx-auto max-w-4xl p-8">
       <h1 className="mb-6 text-2xl font-bold">Products</h1>
