@@ -9,16 +9,18 @@ async function main() {
   if (!url) throw new Error('DATABASE_URL not set');
   const { db, pool } = createDb(url);
 
-  await db.execute(sql`TRUNCATE TABLE reviews, products, users RESTART IDENTITY CASCADE`);
+  await db.execute(sql`TRUNCATE TABLE reviews, products RESTART IDENTITY CASCADE`);
 
   const hash = await argon2.hash('password1', { type: argon2.argon2id });
   const [u1] = await db
     .insert(users)
     .values({ email: 'alice@example.com', name: 'Alice', passwordHash: hash })
+    .onConflictDoUpdate({ target: users.email, set: { name: 'Alice' } })
     .returning();
   const [u2] = await db
     .insert(users)
     .values({ email: 'bob@example.com', name: 'Bob', googleSub: 'google-bob' })
+    .onConflictDoUpdate({ target: users.email, set: { name: 'Bob' } })
     .returning();
   const [u3] = await db
     .insert(users)
@@ -28,6 +30,7 @@ async function main() {
       passwordHash: hash,
       googleSub: 'google-carol',
     })
+    .onConflictDoUpdate({ target: users.email, set: { name: 'Carol' } })
     .returning();
 
   const productImages: Array<{ name: string; description: string; imageUrl: string }> = [
@@ -49,14 +52,14 @@ async function main() {
       description:
         'A soft, woody scent that fills a room without shouting. 60 hours of clean burn.',
       imageUrl:
-        'https://images.unsplash.com/photo-1602874801006-94da9eba9bd0?w=800&q=80&auto=format&fit=crop',
+        'https://images.unsplash.com/photo-1572726729207-a78d6feb18d7?w=800&q=80&auto=format&fit=crop',
     },
     {
       name: 'Walnut Cutting Board',
       description:
         'Single-slab black walnut, hand-finished with food-safe oil. Heirloom-grade everyday tool.',
       imageUrl:
-        'https://images.unsplash.com/photo-1556909114-44e3e9399a2e?w=800&q=80&auto=format&fit=crop',
+        'https://images.unsplash.com/photo-1574316071802-0d684efa7bf5?w=800&q=80&auto=format&fit=crop',
     },
     {
       name: 'Wool Felt Slippers',
