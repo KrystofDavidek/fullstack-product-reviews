@@ -6,12 +6,14 @@ import type { ReviewDto } from '@app/shared';
 import { Button } from '@/components/ui/button';
 import { StarRating } from '@/components/star-rating';
 
+type MyReviewDto = ReviewDto & { product: { slug: string; name: string } };
+
 export const dynamic = 'force-dynamic';
 
 export default async function MyReviewsPage() {
   const session = await auth();
   if (!session) redirect('/login');
-  const reviews = await apiServer.get<ReviewDto[]>('/me/reviews');
+  const reviews = await apiServer.get<MyReviewDto[]>('/me/reviews');
   return (
     <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
       <h1 className="mb-8 text-4xl font-semibold tracking-tight text-foreground">My reviews</h1>
@@ -34,12 +36,15 @@ export default async function MyReviewsPage() {
               className="rounded-2xl bg-card p-6 shadow-soft transition-all duration-200 hover:shadow-soft-lg"
             >
               <div className="flex items-start justify-between gap-3">
-                <Link
-                  className="text-lg font-semibold text-foreground hover:text-primary"
-                  href={`/products/${r.productId}`}
-                >
-                  {r.title}
-                </Link>
+                <div>
+                  <Link
+                    className="text-lg font-semibold text-foreground hover:text-primary"
+                    href={`/products/${r.product.slug}`}
+                  >
+                    {r.title}
+                  </Link>
+                  <p className="text-xs text-muted-foreground">on {r.product.name}</p>
+                </div>
                 <StarRating value={r.rating} />
               </div>
               <p className="mt-2 text-sm text-muted-foreground">{r.body}</p>

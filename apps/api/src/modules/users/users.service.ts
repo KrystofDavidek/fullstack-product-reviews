@@ -2,8 +2,10 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { eq, isNull, and } from 'drizzle-orm';
 import { DB } from '../../db/db.module';
 import type { Db } from '../../db/client';
-import { users, reviews } from '../../db/schema';
+import { users, reviews, products } from '../../db/schema';
 import type { UserDto, ReviewDto } from '@app/shared';
+
+export type MyReviewDto = ReviewDto & { product: { slug: string; name: string } };
 
 @Injectable()
 export class UsersService {
@@ -22,15 +24,17 @@ export class UsersService {
     };
   }
 
-  async listMyReviews(userId: string): Promise<ReviewDto[]> {
+  async listMyReviews(userId: string): Promise<MyReviewDto[]> {
     const me = await this.getById(userId);
     const rows = await this.db
-      .select()
+      .select({ r: reviews, p: { slug: products.slug, name: products.name } })
       .from(reviews)
+      .innerJoin(products, eq(products.id, reviews.productId))
       .where(and(eq(reviews.userId, userId), isNull(reviews.deletedAt)));
-    return rows.map((r) => ({
+    return rows.map(({ r, p }) => ({
       id: r.id,
       productId: r.productId,
+      product: { slug: p.slug, name: p.name },
       user: { id: me.id, name: me.name, image: me.image },
       rating: r.rating,
       title: r.title,
