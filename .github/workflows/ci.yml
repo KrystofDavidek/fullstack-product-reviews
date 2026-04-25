@@ -1,0 +1,66 @@
+name: CI
+on:
+  push: { branches: [main, master] }
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: reviews
+          POSTGRES_PASSWORD: reviews
+          POSTGRES_DB: reviews
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U reviews -d reviews"
+          --health-interval 2s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://reviews:reviews@localhost:5432/reviews
+      JWT_SECRET: ci-jwt-secret-1234567890
+      INTERNAL_API_SECRET: ci-internal-secret-1234567890
+      NEXTAUTH_SECRET: ci-jwt-secret-1234567890
+      NEXTAUTH_URL: http://localhost:3000
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+      INTERNAL_API_URL: http://localhost:3001
+      AUTH_TRUST_HOST: "true"
+      GOOGLE_CLIENT_ID: dummy
+      GOOGLE_CLIENT_SECRET: dummy
+      LOG_LEVEL: fatal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 9.12.0 }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.11.1
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile=false
+      - run: pnpm --filter @app/shared build
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - name: Migrate
+        run: pnpm --filter @app/api db:migrate
+      - name: Seed
+        run: pnpm --filter @app/api db:seed
+      - name: API unit tests
+        run: pnpm --filter @app/api test
+      - name: API e2e tests
+        run: pnpm --filter @app/api test:e2e
+      - name: Web build
+        run: pnpm --filter @app/web build
+      - name: Install Playwright browsers
+        run: pnpm --filter @app/web exec playwright install --with-deps chromium
+      - name: Start API
+        run: |
+          (cd apps/api && node dist/main.js &)
+          for i in $(seq 1 30); do curl -fsS http://localhost:3001/api/docs-json >/dev/null && break || sleep 2; done
+      - name: Start Web
+        run: |
+          (cd apps/web && pnpm start &)
+          for i in $(seq 1 30); do curl -fsS http://localhost:3000/ >/dev/null && break || sleep 2; done
+      - name: Playwright smoke
+        run: pnpm --filter @app/web e2e
