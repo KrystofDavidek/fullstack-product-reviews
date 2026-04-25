@@ -43,6 +43,7 @@ async function callPublic<T>(path: string, init: FetchOpts = {}): Promise<T> {
     },
   });
   if (!res.ok) throw await toApiError(path, res);
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 
@@ -56,6 +57,7 @@ async function callAuthed<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (apiToken) headers.Authorization = `Bearer ${apiToken}`;
   const res = await fetch(`${base}${path}`, { ...init, headers, cache: init.cache ?? 'no-store' });
   if (!res.ok) throw await toApiError(path, res);
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 
