@@ -16,7 +16,8 @@ export function ReviewCta({ slug }: { slug: string }) {
     queryKey: ['my-reviews'],
     queryFn: () => apiBrowser.get<MyReview[]>('/me/reviews'),
     enabled: status === 'authenticated',
-    staleTime: 30_000,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   if (status === 'unauthenticated') {
