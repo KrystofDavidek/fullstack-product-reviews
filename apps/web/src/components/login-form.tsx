@@ -38,15 +38,22 @@ export function LoginForm() {
           <p className="text-sm text-destructive">{formState.errors.password.message}</p>
         )}
       </div>
-      <Button className="w-full" type="submit" disabled={formState.isSubmitting}>
+      <Button className="w-full" size="lg" type="submit" disabled={formState.isSubmitting}>
         {formState.isSubmitting ? 'Signing in…' : 'Sign in'}
       </Button>
       <Button
         className="w-full"
+        size="lg"
         variant="outline"
         type="button"
         onClick={() => signIn('google', { callbackUrl: '/me' })}
       >
+        <span
+          aria-hidden
+          className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-foreground text-[11px] font-bold text-background"
+        >
+          G
+        </span>
         Continue with Google
       </Button>
     </form>

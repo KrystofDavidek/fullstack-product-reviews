@@ -18,7 +18,7 @@ export function StarRating({
           key={n}
           width={size}
           height={size}
-          className={n <= filled ? 'fill-yellow-500 text-yellow-500' : 'text-neutral-300'}
+          className={n <= filled ? 'star-fill' : 'text-muted-foreground/40'}
         />
       ))}
     </div>

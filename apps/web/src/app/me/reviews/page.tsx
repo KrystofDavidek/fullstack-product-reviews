@@ -4,7 +4,6 @@ import { auth } from '@/auth';
 import { apiServer } from '@/lib/api-server';
 import type { ReviewDto } from '@app/shared';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { StarRating } from '@/components/star-rating';
 
 export const dynamic = 'force-dynamic';
@@ -15,34 +14,35 @@ export default async function MyReviewsPage() {
   const reviews = await apiServer.get<ReviewDto[]>('/me/reviews');
   return (
     <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <h1 className="mb-6 text-3xl font-bold tracking-tight">My reviews</h1>
+      <h1 className="mb-8 text-4xl font-semibold tracking-tight text-foreground">My reviews</h1>
       {reviews.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-3 p-10 text-center">
-            <p className="text-base font-medium">You haven&apos;t written any reviews yet.</p>
+        <div className="rounded-3xl bg-secondary p-10 text-center">
+          <p className="text-base font-semibold text-foreground">
+            You haven&apos;t written any reviews yet.
+          </p>
+          <div className="mt-5 flex justify-center">
             <Button asChild>
               <Link href="/products">Browse products</Link>
             </Button>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-4">
           {reviews.map((r) => (
-            <li key={r.id}>
-              <Card>
-                <CardContent className="space-y-2 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <Link
-                      className="font-semibold hover:underline"
-                      href={`/products/${r.productId}`}
-                    >
-                      {r.title}
-                    </Link>
-                    <StarRating value={r.rating} />
-                  </div>
-                  <p className="text-sm text-muted-foreground">{r.body}</p>
-                </CardContent>
-              </Card>
+            <li
+              key={r.id}
+              className="rounded-2xl bg-card p-6 shadow-soft transition-all duration-200 hover:shadow-soft-lg"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <Link
+                  className="text-lg font-semibold text-foreground hover:text-primary"
+                  href={`/products/${r.productId}`}
+                >
+                  {r.title}
+                </Link>
+                <StarRating value={r.rating} />
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">{r.body}</p>
             </li>
           ))}
         </ul>

@@ -6,6 +6,7 @@ import { Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { submitReviewAction } from '@/lib/server-actions/reviews';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -13,7 +14,7 @@ import { cn } from '@/lib/utils';
 
 function StarPicker({ value, onChange }: { value: number; onChange: (n: number) => void }) {
   return (
-    <div className="flex items-center gap-1" role="radiogroup" aria-label="Rating">
+    <div className="flex items-center gap-2" role="radiogroup" aria-label="Rating">
       {[1, 2, 3, 4, 5].map((n) => (
         <button
           key={n}
@@ -22,14 +23,9 @@ function StarPicker({ value, onChange }: { value: number; onChange: (n: number) 
           aria-checked={value === n}
           aria-label={`${n} star${n === 1 ? '' : 's'}`}
           onClick={() => onChange(n)}
-          className="rounded p-1 transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="rounded-full p-1 transition-all duration-200 hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <Star
-            className={cn(
-              'h-7 w-7',
-              n <= value ? 'fill-yellow-500 text-yellow-500' : 'text-neutral-300',
-            )}
-          />
+          <Star size={32} className={cn(n <= value ? 'star-fill' : 'text-muted-foreground/40')} />
         </button>
       ))}
       <span className="ml-2 text-sm text-muted-foreground">{value} of 5</span>
@@ -51,40 +47,54 @@ export function ReviewForm({ slug }: { slug: string }) {
     }
   };
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      <div className="space-y-2">
-        <Label>Rating</Label>
-        <Controller
-          control={control}
-          name="rating"
-          render={({ field }) => <StarPicker value={field.value} onChange={field.onChange} />}
-        />
-        {formState.errors.rating && (
-          <p className="text-sm text-destructive">{formState.errors.rating.message}</p>
-        )}
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="review-title">Title</Label>
-        <Input id="review-title" placeholder="Sum it up in a few words" {...register('title')} />
-        {formState.errors.title && (
-          <p className="text-sm text-destructive">{formState.errors.title.message}</p>
-        )}
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="review-body">Your review</Label>
-        <Textarea
-          id="review-body"
-          rows={6}
-          placeholder="What did you like or dislike?"
-          {...register('body')}
-        />
-        {formState.errors.body && (
-          <p className="text-sm text-destructive">{formState.errors.body.message}</p>
-        )}
-      </div>
-      <Button type="submit" disabled={formState.isSubmitting}>
-        {formState.isSubmitting ? 'Submitting…' : 'Submit review'}
-      </Button>
-    </form>
+    <Card className="bg-secondary shadow-soft">
+      <CardContent className="p-6 sm:p-8">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <div className="space-y-2">
+            <Label className="text-sm font-semibold">Rating</Label>
+            <Controller
+              control={control}
+              name="rating"
+              render={({ field }) => <StarPicker value={field.value} onChange={field.onChange} />}
+            />
+            {formState.errors.rating && (
+              <p className="text-sm text-destructive">{formState.errors.rating.message}</p>
+            )}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="review-title" className="text-sm font-semibold">
+              Title
+            </Label>
+            <Input
+              id="review-title"
+              className="bg-card"
+              placeholder="Sum it up in a few words"
+              {...register('title')}
+            />
+            {formState.errors.title && (
+              <p className="text-sm text-destructive">{formState.errors.title.message}</p>
+            )}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="review-body" className="text-sm font-semibold">
+              Your review
+            </Label>
+            <Textarea
+              id="review-body"
+              rows={6}
+              className="bg-card"
+              placeholder="What did you like or dislike?"
+              {...register('body')}
+            />
+            {formState.errors.body && (
+              <p className="text-sm text-destructive">{formState.errors.body.message}</p>
+            )}
+          </div>
+          <Button type="submit" size="lg" disabled={formState.isSubmitting}>
+            {formState.isSubmitting ? 'Submitting…' : 'Submit review'}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

@@ -10,16 +10,16 @@ export default async function ProductsPage() {
     { next: { revalidate: 60 } },
   );
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <div className="mb-8 flex items-end justify-between">
+    <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+      <div className="mb-10 flex items-end justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Products</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <h1 className="text-4xl font-bold tracking-tight text-foreground">All products</h1>
+          <p className="mt-2 text-base text-muted-foreground">
             {data.total} item{data.total === 1 ? '' : 's'} in the catalog
           </p>
         </div>
       </div>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {data.items.map((p) => (
           <li key={p.id}>
             <ProductCard product={p} />

@@ -1,73 +1,96 @@
 import Link from 'next/link';
-import { ArrowRight, ShoppingBag, Star, Users } from 'lucide-react';
+import { ArrowRight, ShoppingBag, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 
 export const dynamic = 'force-static';
 
 export default function HomePage() {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-      <section className="grid gap-10 md:grid-cols-2 md:items-center">
-        <div className="space-y-6">
-          <span className="inline-flex items-center gap-2 rounded-full border bg-muted/40 px-3 py-1 text-xs text-muted-foreground">
-            <ShoppingBag className="h-3.5 w-3.5" />
-            Demo e-commerce reviews app
-          </span>
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-            Honest product reviews from real shoppers
-          </h1>
-          <p className="text-lg text-muted-foreground">
-            Browse the catalog, read what others think, and share your own take. A demo of NestJS +
-            Next.js App Router with deliberate per-route rendering strategies.
+    <main className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-20 left-1/2 -z-10 h-[480px] w-[720px] -translate-x-1/2 rounded-full opacity-40 blur-3xl"
+        style={{
+          background: 'radial-gradient(closest-side, #FF6B5B 0%, #FCEDE6 55%, transparent 80%)',
+        }}
+      />
+      <section className="mx-auto max-w-3xl text-center">
+        <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-foreground">
+          <Sparkles className="h-3.5 w-3.5" />
+          Demo storefront for honest product reviews
+        </span>
+        <h1 className="mt-6 text-5xl font-bold tracking-tight text-foreground sm:text-6xl md:text-7xl">
+          Reviews that feel like a friend recommending.
+        </h1>
+        <p className="mt-6 text-lg text-muted-foreground">
+          Browse the catalog, read what real shoppers think, and share your own take. A demo of
+          NestJS + Next.js App Router with deliberate per-route rendering strategies.
+        </p>
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <Button asChild size="lg">
+            <Link href="/products">
+              Browse products
+              <ArrowRight className="ml-1 h-4 w-4" />
+            </Link>
+          </Button>
+          <Button asChild size="lg" variant="outline">
+            <Link href="/register">Create an account</Link>
+          </Button>
+        </div>
+      </section>
+
+      <section className="mt-20 grid gap-6 md:grid-cols-2">
+        <Link
+          href="/products"
+          className="group relative overflow-hidden rounded-3xl bg-card p-8 shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-soft-lg"
+        >
+          <div
+            aria-hidden
+            className="absolute inset-x-0 -top-20 h-40 bg-gradient-to-br from-rose-200 via-orange-200 to-amber-100 blur-2xl opacity-70"
+          />
+          <div className="relative">
+            <div className="mb-6 flex h-32 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-200 via-orange-100 to-amber-100">
+              <ShoppingBag className="h-10 w-10 text-foreground/70" />
+            </div>
+            <h3 className="text-2xl font-semibold tracking-tight">Shop the catalog</h3>
+            <p className="mt-2 text-muted-foreground">
+              Aggregate stars, real review counts, and a familiar e-shop layout. Click in to read
+              what people actually thought.
+            </p>
+            <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary group-hover:underline">
+              Browse all products <ArrowRight className="h-4 w-4" />
+            </span>
+          </div>
+        </Link>
+
+        <div className="relative overflow-hidden rounded-3xl bg-secondary p-8 shadow-soft">
+          <h3 className="text-2xl font-semibold tracking-tight">Try the demo</h3>
+          <p className="mt-2 text-muted-foreground">
+            Sign in with one of the seed accounts and write your first review.
           </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button asChild size="lg">
-              <Link href="/products">
-                Browse products
-                <ArrowRight className="ml-1 h-4 w-4" />
-              </Link>
+          <ul className="mt-5 space-y-2 text-sm">
+            <li className="rounded-2xl bg-card px-4 py-3">
+              <span className="font-mono text-foreground">alice@example.com</span>
+              <span className="mx-2 text-muted-foreground">·</span>
+              <span className="font-mono text-muted-foreground">password1</span>
+            </li>
+            <li className="rounded-2xl bg-card px-4 py-3">
+              <span className="font-mono text-foreground">carol@example.com</span>
+              <span className="mx-2 text-muted-foreground">·</span>
+              <span className="font-mono text-muted-foreground">password1</span>
+            </li>
+            <li className="rounded-2xl bg-card px-4 py-3 text-muted-foreground">
+              Or sign in as <span className="font-mono text-foreground">bob</span> via Google.
+            </li>
+          </ul>
+          <div className="mt-6 flex gap-2">
+            <Button asChild>
+              <Link href="/login">Sign in</Link>
             </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link href="/register">Create an account</Link>
+            <Button asChild variant="outline">
+              <Link href="/register">Create account</Link>
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Demo accounts: <span className="font-mono">alice@example.com</span> /{' '}
-            <span className="font-mono">carol@example.com</span> with password{' '}
-            <span className="font-mono">password1</span>, or sign in as{' '}
-            <span className="font-mono">bob</span> via Google.
-          </p>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Card>
-            <CardContent className="flex flex-col gap-2 p-6">
-              <Star className="h-5 w-5 text-yellow-500" />
-              <h3 className="font-semibold">Verified ratings</h3>
-              <p className="text-sm text-muted-foreground">
-                Aggregate stars and review counts on every product.
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="flex flex-col gap-2 p-6">
-              <Users className="h-5 w-5" />
-              <h3 className="font-semibold">Sign in &amp; review</h3>
-              <p className="text-sm text-muted-foreground">
-                Credentials or Google OAuth, then post your own review.
-              </p>
-            </CardContent>
-          </Card>
-          <Card className="sm:col-span-2">
-            <CardContent className="flex flex-col gap-2 p-6">
-              <ShoppingBag className="h-5 w-5" />
-              <h3 className="font-semibold">Familiar shopping vibe</h3>
-              <p className="text-sm text-muted-foreground">
-                Catalog, product detail, write-a-review and personal review history — all the e-shop
-                basics.
-              </p>
-            </CardContent>
-          </Card>
         </div>
       </section>
     </main>

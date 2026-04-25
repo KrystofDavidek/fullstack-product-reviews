@@ -50,7 +50,7 @@ export function RegisterForm() {
           <p className="text-sm text-destructive">{formState.errors.password.message}</p>
         )}
       </div>
-      <Button className="w-full" type="submit" disabled={formState.isSubmitting}>
+      <Button className="w-full" size="lg" type="submit" disabled={formState.isSubmitting}>
         {formState.isSubmitting ? 'Creating…' : 'Create account'}
       </Button>
     </form>

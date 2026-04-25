@@ -6,7 +6,6 @@ import type { Page, ReviewDto } from '@app/shared';
 import { apiBrowser } from '@/lib/api-browser';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StarRating } from '@/components/star-rating';
 
@@ -29,8 +28,8 @@ function formatDate(value: string | null | undefined) {
 
 function ReviewSkeleton() {
   return (
-    <Card>
-      <CardContent className="space-y-3 p-4">
+    <div className="rounded-2xl bg-card p-6 shadow-soft">
+      <div className="space-y-3">
         <div className="flex items-center gap-3">
           <Skeleton className="h-10 w-10 rounded-full" />
           <div className="space-y-2">
@@ -41,8 +40,8 @@ function ReviewSkeleton() {
         <Skeleton className="h-4 w-1/2" />
         <Skeleton className="h-3 w-full" />
         <Skeleton className="h-3 w-4/5" />
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
 
@@ -74,17 +73,17 @@ export function ReviewList({
 
   if (data.items.length === 0) {
     return (
-      <Card>
-        <CardContent className="flex flex-col items-center gap-3 p-10 text-center">
-          <p className="text-base font-medium">No reviews yet — be the first.</p>
-          <p className="text-sm text-muted-foreground">
-            Share your honest take to help other shoppers.
-          </p>
+      <div className="rounded-3xl bg-secondary p-10 text-center">
+        <p className="text-base font-semibold text-foreground">No reviews yet — be the first.</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Share your honest take to help other shoppers.
+        </p>
+        <div className="mt-5 flex justify-center">
           <Button asChild>
             <Link href={`/products/${slug}/review/new`}>Write the first review</Link>
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     );
   }
 
@@ -94,32 +93,36 @@ export function ReviewList({
     <div className="space-y-4">
       <div className={isFetching ? 'space-y-4 opacity-70 transition-opacity' : 'space-y-4'}>
         {data.items.map((r) => (
-          <Card key={r.id}>
-            <CardContent className="space-y-3 p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <Avatar>
-                    {r.user.image ? (
-                      <AvatarImage src={r.user.image} alt={r.user.name ?? ''} />
-                    ) : null}
-                    <AvatarFallback>{initials(r.user.name)}</AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <p className="text-sm font-medium leading-none">{r.user.name}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{formatDate(r.createdAt)}</p>
-                  </div>
+          <article
+            key={r.id}
+            className="rounded-2xl bg-card p-6 shadow-soft transition-all duration-200 hover:shadow-soft-lg"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <Avatar>
+                  {r.user.image ? <AvatarImage src={r.user.image} alt={r.user.name ?? ''} /> : null}
+                  <AvatarFallback className="bg-secondary text-foreground">
+                    {initials(r.user.name)}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <p className="text-sm font-semibold leading-none text-foreground">
+                    {r.user.name}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">{formatDate(r.createdAt)}</p>
                 </div>
-                <StarRating value={r.rating} />
               </div>
-              <h3 className="font-semibold">{r.title}</h3>
-              <p className="text-sm text-muted-foreground">{r.body}</p>
-            </CardContent>
-          </Card>
+              <StarRating value={r.rating} />
+            </div>
+            <h3 className="mt-4 font-semibold text-foreground">{r.title}</h3>
+            <p className="mt-1 text-sm text-muted-foreground">{r.body}</p>
+          </article>
         ))}
       </div>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 pt-2">
         <Button
           variant="outline"
+          size="sm"
           onClick={() => setPage((p) => Math.max(1, p - 1))}
           disabled={page === 1}
         >
@@ -130,6 +133,7 @@ export function ReviewList({
         </span>
         <Button
           variant="outline"
+          size="sm"
           onClick={() => setPage((p) => Math.min(last, p + 1))}
           disabled={page >= last}
         >
