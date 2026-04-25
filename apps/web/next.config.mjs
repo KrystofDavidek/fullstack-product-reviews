@@ -4,5 +4,8 @@ const nextConfig = {
   experimental: { serverActions: { allowedOrigins: ['localhost:3000'] } },
   transpilePackages: ['@app/shared'],
   output: 'standalone',
+  images: {
+    remotePatterns: [{ protocol: 'https', hostname: 'images.unsplash.com' }],
+  },
 };
 export default nextConfig;

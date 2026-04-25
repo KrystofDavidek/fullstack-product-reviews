@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, PenSquare } from 'lucide-react';
 import { apiServerPublic } from '@/lib/api-server';
@@ -43,11 +44,24 @@ export default async function ProductPage({ params }: { params: { slug: string }
         <span className="text-foreground">{product.name}</span>
       </nav>
       <div className="grid gap-10 md:grid-cols-[5fr_7fr]">
-        <div
-          className={`flex aspect-square w-full items-center justify-center rounded-3xl bg-gradient-to-br ${gradient} text-8xl font-bold text-white/80 shadow-soft`}
-          aria-hidden
-        >
-          {product.name.slice(0, 1).toUpperCase()}
+        <div className="relative aspect-square w-full overflow-hidden rounded-3xl bg-secondary shadow-soft">
+          {product.imageUrl ? (
+            <Image
+              src={product.imageUrl}
+              alt={product.name}
+              fill
+              priority
+              sizes="(max-width: 768px) 100vw, 40vw"
+              className="object-cover"
+            />
+          ) : (
+            <div
+              className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${gradient} text-8xl font-bold text-white/80`}
+              aria-hidden
+            >
+              {product.name.slice(0, 1).toUpperCase()}
+            </div>
+          )}
         </div>
         <div className="space-y-6">
           <div>
