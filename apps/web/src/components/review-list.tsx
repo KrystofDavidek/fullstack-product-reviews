@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useQuery, keepPreviousData, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import type { Page, ReviewDto } from '@app/shared';
 import { apiBrowser } from '@/lib/api-browser';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -53,6 +53,12 @@ export function ReviewList({
   initialFirstPage: Page<ReviewDto>;
 }) {
   const [page, setPage] = useState(1);
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    queryClient.setQueryData(['reviews', slug, 1], initialFirstPage);
+    queryClient.invalidateQueries({ queryKey: ['reviews', slug], exact: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug, initialFirstPage]);
   const { data, isFetching } = useQuery({
     queryKey: ['reviews', slug, page],
     queryFn: () =>
