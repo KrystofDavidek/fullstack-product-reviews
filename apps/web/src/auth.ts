@@ -17,6 +17,7 @@ async function signApiToken(user: { id: string; email: string }): Promise<string
 }
 
 const config: NextAuthConfig = {
+  trustHost: true,
   providers: [
     Google({ clientId: process.env.GOOGLE_CLIENT_ID ?? '', clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? '' }),
     Credentials({
