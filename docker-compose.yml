@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: reviews
+      POSTGRES_PASSWORD: reviews
+      POSTGRES_DB: reviews
+    ports: ["5432:5432"]
+    volumes:
+      - pg-reviews-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reviews -d reviews"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    environment:
+      DATABASE_URL: postgres://reviews:reviews@postgres:5432/reviews
+      PORT: 3001
+      JWT_SECRET: ${JWT_SECRET:-dev-shared-secret-change-me}
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:-dev-internal-secret-change-me}
+      LOG_LEVEL: info
+      NODE_ENV: production
+    depends_on:
+      postgres: { condition: service_healthy }
+    ports: ["3001:3001"]
+    command: sh -c "cd apps/api && node dist/db/migrate.js && cd /app && node apps/api/dist/main.js"
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args: { NEXT_PUBLIC_API_URL: http://localhost:3001 }
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+      INTERNAL_API_URL: http://api:3001
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:-dev-internal-secret-change-me}
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-dev-shared-secret-change-me}
+      JWT_SECRET: ${JWT_SECRET:-dev-shared-secret-change-me}
+      AUTH_TRUST_HOST: "true"
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+    depends_on: [api]
+    ports: ["3000:3000"]
+
+volumes:
+  pg-reviews-data:
