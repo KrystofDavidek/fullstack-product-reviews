@@ -57,9 +57,12 @@ const config: NextAuthConfig = {
     async jwt({ token, user }) {
       if (user?.id) {
         token.userId = user.id as string;
+        token.email = user.email ?? token.email;
+      }
+      if (token.userId) {
         (token as any).apiToken = await signApiToken({
-          id: user.id as string,
-          email: user.email as string,
+          id: token.userId as string,
+          email: (token.email as string) ?? '',
         });
       }
       return token;
