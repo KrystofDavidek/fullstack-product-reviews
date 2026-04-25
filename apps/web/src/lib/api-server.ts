@@ -3,6 +3,32 @@ import { auth } from '@/auth';
 
 const base = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL!;
 
+export class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+async function toApiError(path: string, res: Response): Promise<ApiError> {
+  let code = 'HTTP_ERROR';
+  let message = `API ${path} failed: ${res.status}`;
+  try {
+    const body = await res.json();
+    if (body?.error?.message) {
+      code = body.error.code ?? code;
+      message = body.error.message;
+    }
+  } catch {
+    // not json — keep defaults
+  }
+  return new ApiError(res.status, code, message);
+}
+
 interface FetchOpts extends RequestInit {
   /** Override the Next fetch cache directive. ISR-friendly default for public calls. */
   next?: { revalidate?: number; tags?: string[] };
@@ -16,7 +42,7 @@ async function callPublic<T>(path: string, init: FetchOpts = {}): Promise<T> {
       ...(init.headers as Record<string, string> | undefined),
     },
   });
-  if (!res.ok) throw new Error(`API ${path} failed: ${res.status}`);
+  if (!res.ok) throw await toApiError(path, res);
   return res.json() as Promise<T>;
 }
 
@@ -29,7 +55,7 @@ async function callAuthed<T>(path: string, init: RequestInit = {}): Promise<T> {
   };
   if (apiToken) headers.Authorization = `Bearer ${apiToken}`;
   const res = await fetch(`${base}${path}`, { ...init, headers, cache: init.cache ?? 'no-store' });
-  if (!res.ok) throw new Error(`API ${path} failed: ${res.status}`);
+  if (!res.ok) throw await toApiError(path, res);
   return res.json() as Promise<T>;
 }
 
