@@ -8,6 +8,7 @@ export const Env = z.object({
   INTERNAL_API_SECRET: z.string().min(16),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
+
 export type Env = z.infer<typeof Env>;
 
 export function loadEnv(raw: NodeJS.ProcessEnv = process.env): Env {

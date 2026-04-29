@@ -7,4 +7,5 @@ export const ErrorEnvelope = z.object({
     details: z.unknown().optional(),
   }),
 });
+
 export type ErrorEnvelope = z.infer<typeof ErrorEnvelope>;

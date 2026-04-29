@@ -78,6 +78,9 @@ const config: NextAuthConfig = {
 
 const result: NextAuthResult = NextAuth(config);
 export const handlers: NextAuthResult['handlers'] = result.handlers;
+
 export const signIn: NextAuthResult['signIn'] = result.signIn;
+
 export const signOut: NextAuthResult['signOut'] = result.signOut;
+
 export const auth: NextAuthResult['auth'] = result.auth;

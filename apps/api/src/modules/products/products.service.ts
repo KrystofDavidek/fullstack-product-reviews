@@ -8,6 +8,7 @@ export interface ProductsRepository {
   list(q: ProductsListQuery): Promise<{ items: ProductSummary[]; total: number }>;
   findBySlug(slug: string): Promise<ProductSummary | null>;
 }
+
 export const PRODUCTS_REPO = Symbol('PRODUCTS_REPO');
 
 @Injectable()

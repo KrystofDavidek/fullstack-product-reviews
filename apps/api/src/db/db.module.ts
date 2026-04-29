@@ -6,6 +6,7 @@ import * as schema from './schema';
 import type { Db } from './client';
 
 export const DB = Symbol('DB');
+
 export const PG_POOL = Symbol('PG_POOL');
 
 @Global()

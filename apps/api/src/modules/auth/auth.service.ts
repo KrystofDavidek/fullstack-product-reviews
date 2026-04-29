@@ -13,6 +13,7 @@ export interface AuthRepository {
     image: string | null;
   }): Promise<any>;
 }
+
 export const AUTH_REPO = Symbol('AUTH_REPO');
 
 @Injectable()

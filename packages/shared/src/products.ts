@@ -9,6 +9,7 @@ export const ProductSummary = z.object({
   avgRating: z.number().nullable(),
   reviewCount: z.number().int(),
 });
+
 export type ProductSummary = z.infer<typeof ProductSummary>;
 
 export const ProductsListQuery = z.object({
@@ -17,4 +18,5 @@ export const ProductsListQuery = z.object({
   sort: z.enum(['newest', 'topRated']).default('newest'),
   q: z.string().trim().max(100).optional(),
 });
+
 export type ProductsListQuery = z.infer<typeof ProductsListQuery>;

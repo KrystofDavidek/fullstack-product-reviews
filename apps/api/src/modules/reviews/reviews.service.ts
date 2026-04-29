@@ -38,6 +38,7 @@ export interface ReviewsRepository {
   ): Promise<ReviewDto>;
   softDelete(id: string): Promise<void>;
 }
+
 export const REVIEWS_REPO = Symbol('REVIEWS_REPO');
 
 @Injectable()

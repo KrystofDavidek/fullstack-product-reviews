@@ -16,6 +16,7 @@ export const ReviewDto = z.object({
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
 });
+
 export type ReviewDto = z.infer<typeof ReviewDto>;
 
 export const CreateReviewInput = z.object({
@@ -23,9 +24,11 @@ export const CreateReviewInput = z.object({
   title: z.string().min(1).max(120),
   body: z.string().min(1).max(2000),
 });
+
 export type CreateReviewInput = z.infer<typeof CreateReviewInput>;
 
 export const UpdateReviewInput = CreateReviewInput.partial();
+
 export type UpdateReviewInput = z.infer<typeof UpdateReviewInput>;
 
 export const ReviewsListQuery = z.object({
@@ -33,4 +36,5 @@ export const ReviewsListQuery = z.object({
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
   sort: z.enum(['newest', 'topRated']).default('newest'),
 });
+
 export type ReviewsListQuery = z.infer<typeof ReviewsListQuery>;
