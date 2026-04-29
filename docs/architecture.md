@@ -1,9 +1,6 @@
 # Architecture & Decision Log
 
-This document captures the design of the Product Reviews system in detail: how the pieces fit together, why each major choice was made, and the trade-offs accepted along the way. The README focuses on getting the project running; this file is for the engineer who wants to evaluate the thinking.
-
-> **Audience:** technical reviewer (CloudTalk hiring) or any engineer joining the project.
-> **Last updated:** 2026-04-25, after the soft-modern UI redesign.
+This document explains the design of the Product Reviews system: how the pieces fit together, why each major choice was made, and the trade-offs accepted along the way. The README covers how to run the project; this file covers the reasoning behind it.
 
 ---
 
@@ -42,13 +39,13 @@ Three runtime components, one shared schema package, one database. Nothing else.
 
 ### Why a monorepo
 
-The shared Zod schemas are the load-bearing reason. A `RegisterInput` schema defines:
+The shared Zod schemas are the load-bearing reason. A single `RegisterInput` schema simultaneously defines:
 
 - the runtime validator on `apps/web` (react-hook-form `zodResolver`),
 - the runtime validator on `apps/api` (NestJS `ZodValidationPipe`),
 - the inferred TS type used in both controllers and form components.
 
-A polyrepo would mean either duplicating that schema or publishing/versioning a separate package — friction with no upside at this scale. `pnpm` workspaces give per-app isolation (each can be deployed independently from its Dockerfile) without the friction of npm publishing.
+A polyrepo would force one of three options: duplicate the schema (and watch the two copies drift), publish a versioned package (every DTO change becomes a release ceremony), or git-submodule a shared folder (the worst of both). At this scale none of those pay back. `pnpm` workspaces give per-app isolation — each app has its own `package.json`, its own Dockerfile, and can be deployed independently — without the friction of an npm registry. The monorepo is a tool for reducing coupling cost, not for fusing the apps together.
 
 ---
 
@@ -127,7 +124,41 @@ The global `HttpExceptionFilter` ensures every HTTP-shaped error (4xx, 5xx) foll
 
 ### OpenAPI
 
-`@nestjs/swagger` mounts at `/api/docs` (UI) and `/api/docs-json` (raw spec). The Bearer scheme and the `x-internal-secret` API-key scheme are both declared, so a reviewer can authenticate via Swagger UI and exercise routes directly. Operation summaries come from controller decorators; the schemas come from `class-validator`-style metadata where present, but the source of truth for inputs is the Zod schemas in `packages/shared`.
+`@nestjs/swagger` mounts at `/api/docs` (UI) and `/api/docs-json` (raw spec). The Bearer scheme and the `x-internal-secret` API-key scheme are both declared so the spec is exercisable directly from the UI. Operation summaries come from controller decorators; input schemas point at the Zod definitions in `packages/shared`, which remain the single source of truth — the OpenAPI spec is a reflection of them, not a parallel description that can drift.
+
+### Error handling philosophy
+
+Every error-shaped response — validation failure, missing resource, auth rejection, internal exception — uses the same `{ error: { code, message, details? } }` envelope. The shape is deliberately uniform for two reasons:
+
+1. The web side has exactly one branching point. `apiServer` parses the envelope into a typed `ApiError`, and every Server Action returns either `{ ok: true, ... }` or `{ ok: false, error }`. UI code never has to inspect HTTP status by hand.
+2. The `code` is stable and machine-readable; `message` is human-readable and may change. Front-end logic keys off `code` (`VALIDATION_FAILED`, `INVALID_CREDENTIALS`, `NOT_FOUND`, …). Copy can evolve without breaking client behaviour.
+
+Internal exceptions (anything not derived from `HttpException`) are caught by the global filter and surfaced as `INTERNAL_ERROR` with no leaked detail. The original error is logged with the request id so it can be traced from the response back to the log line.
+
+### Observability
+
+Logging uses `nestjs-pino`. Each request gets a request id (`x-request-id` if the client sends one, otherwise a UUID), and that id is attached to every log line emitted within the request scope. Local development uses `pino-pretty` for legible output; production uses raw JSON for ingestion by a log aggregator. `LOG_LEVEL` is environment-controlled; tests run with `silent` to keep CI output clean.
+
+This is the minimum viable observability story. The deferred extension (OpenTelemetry tracing, see §6) is a NestJS interceptor away — the request-id correlation already gives a thread to pull on when something goes wrong.
+
+### Security model
+
+The controls and where each one lives:
+
+| Control | Layer | Notes |
+|---|---|---|
+| Password hashing | API (`AuthService`) | argon2id, parameters tunable per deploy. Hash never leaves the API. |
+| JWT issuance | API | HS256 signed with `JWT_SECRET`. Contains `sub` (user id) and `email`; no roles yet. |
+| JWT validation | API (`JwtAuthGuard`) | Default-on guard; `@Public()` opts a route out. |
+| Internal endpoints | API (`InternalAuthGuard`) | `/auth/*` requires `x-internal-secret` matching `INTERNAL_API_SECRET`. Not callable from the public internet by design. |
+| CORS | API | Allowed origin = the web origin only. No wildcard. |
+| Rate limiting | — | Deferred. Argon2id at the credential boundary already throttles brute force; a `@nestjs/throttler` guard is the planned addition. |
+| Session cookies | Web (Auth.js) | HttpOnly, SameSite=Lax, Secure in production. Session contains the API JWT for forwarding. |
+| Server-only fetcher | Web (`api-server.ts`) | `'server-only'` import guard prevents it from being bundled into client code. |
+| Input validation | Both | Same Zod schema on both sides. The API rejects with `VALIDATION_FAILED` even if the client somehow skips its own check. |
+| Error masking | API (`HttpExceptionFilter`) | Internal exceptions surface as `INTERNAL_ERROR`; details land in the logs, not the response. |
+
+The trust boundary is the deployment: `JWT_SECRET` and `INTERNAL_API_SECRET` are shared between the two processes. Anyone inside that boundary is implicitly trusted; anyone outside it must come through `JwtAuthGuard`. Asymmetric keys (RS256) would be necessary if a third party — a mobile app with its own signing key, a partner backend — needed to verify or issue tokens. None do, so symmetric is the right primitive.
 
 ---
 
@@ -302,33 +333,74 @@ Concrete results:
 
 Design tokens live in `apps/web/src/app/globals.css` as standard shadcn CSS variables, so the existing primitives in `apps/web/src/components/ui/` automatically pick up the new palette without touching their internals.
 
+### End-to-end request walkthrough
+
+A worked example of "user submits a review" — every layer is deliberate and the choices in earlier sections compose into a single path.
+
+```
+1. Client form submit
+   ReviewForm (RHF) → zodResolver(CreateReviewInput) validates locally
+   ↓
+2. Server Action (apps/web/src/lib/server-actions/reviews.ts)
+   'use server' → re-validates with the same CreateReviewInput schema
+   ↓
+3. Authed server fetcher
+   apiServer.post('/products/:slug/reviews', body)
+   → reads session cookie via auth()
+   → attaches Authorization: Bearer <jwt>
+   ↓
+4. NestJS controller
+   POST /products/:slug/reviews
+   → APP_GUARD (JwtAuthGuard) decodes JWT, sets req.user
+   → ZodValidationPipe(CreateReviewInput) re-validates the body
+   → ReviewsController.create(user, slug, body)
+   ↓
+5. Service + repository
+   ReviewsService.create() → ReviewsRepository.insert()
+   → Drizzle INSERT; partial unique index enforces "one active review per user/product"
+   → on conflict, repository surfaces a typed error
+   ↓
+6. Response
+   { id, rating, title, body, createdAt, updatedAt }
+   ↓
+7. Cache invalidation
+   Server Action returns ok → revalidatePath(`/products/:slug`)
+   → next request to that route regenerates the ISR snapshot with the new review
+   ↓
+8. UI update
+   Server Action result → toast + window.location to /products/:slug
+   → product page renders fresh, including the new review
+```
+
+The same `CreateReviewInput` schema runs at step 1, step 2, and step 4. The same `ApiError` envelope handles failures at every step. The unique-index constraint at step 5 is the only place that can race, and it can't lose. ISR invalidation at step 7 keeps the public catalog page fresh for the next reader without a full server-side render on every request.
+
 ---
 
 ## 5. Decisions & trade-offs
 
 ### Stack choices
 
-- **NestJS over bare Express.** Opinionated structure, DI, decorators integrate naturally with `@nestjs/swagger` and class-based pipes/guards. Worth the small bundle cost for the architectural clarity. *Trade-off:* slower cold start than a plain Express app. For an API of this scope, irrelevant; for a large monolith, the structure dividend compounds.
+- **NestJS over bare Express.** Bare Express requires inventing project conventions — folder layout, DI, validation pipeline, error envelope, OpenAPI wiring — every time. NestJS supplies all of that as a coherent default, and the decorator-driven controller model integrates directly with `@nestjs/swagger` so the OpenAPI spec stays in sync with the code without a parallel description file. The cost is a heavier runtime and a stricter mental model. For an API of this size that cost is invisible; what we get back is that adding a new module (route + service + repo + tests) is a five-minute, mechanical operation.
 
-- **Drizzle over Prisma.** SQL-first, no codegen step, smaller runtime, type-safe joins on views. The `product_rating_stats` view is fully typed at compile time — Prisma can't represent that without `previewFeatures` and a wrapper. *Trade-off:* less ecosystem (no Studio GUI, fewer auto-generated mutations). Acceptable here.
+- **Drizzle over Prisma.** Drizzle is SQL-first: the schema is TypeScript that mirrors SQL, queries compose like SQL, and there is no codegen step blocking the build. The decisive feature here is that views are first-class — `product_rating_stats` is typed end-to-end, so a `LEFT JOIN` against it returns `avg_rating: number | null` and `review_count: number | null` without any wrapper. Prisma cannot model views as native types; you'd have to fall back to `$queryRaw` and lose the type safety. *Trade-off:* fewer batteries — no Studio GUI, no scaffolded migrations from a single source of truth. Acceptable for a schema with three tables and one view.
 
-- **REST + OpenAPI over GraphQL/tRPC.** The domain is CRUD-shaped and the assignment reviewer expects to inspect endpoints with curl + Swagger UI. tRPC was tempting (fully TS, no codegen, monorepo native), but REST is the better signal of senior backend hygiene and matches what most teams ship. *Trade-off:* type-safety across the boundary requires the Zod schemas in `packages/shared` to do the work that tRPC would do automatically.
+- **REST + OpenAPI over GraphQL/tRPC.** The domain is CRUD-shaped, the endpoints map cleanly to HTTP verbs, and OpenAPI gives a generated, browsable contract that any HTTP client can consume. tRPC was considered (fully TS, no codegen, monorepo-native), but it ties both ends to a TypeScript runtime and trades away the language-agnostic contract OpenAPI provides. *Trade-off:* type safety across the boundary is not automatic — the Zod schemas in `packages/shared` carry that responsibility instead, and the API and web side must both consume them.
 
-- **Auth.js (NextAuth v5 beta) on Next.js, JWT validated by NestJS.** Keeps OAuth concerns on the frontend; API stays stateless. Password hashes live on the API side. *Trade-off:* v5 is still beta; we ran into a `signIn` type-portability issue in `next build` and had to add explicit `NextAuthResult` annotations. Worth it for the App Router-native API; the cost is low and isolated to `auth.ts`.
+- **Auth.js (NextAuth v5 beta) on Next.js, JWT validated by NestJS.** Authentication splits along the natural boundary: OAuth redirects, session cookies, and the user-facing sign-in pages live where the browser is (Next.js); password hashing and JWT issuance live where the database is (the API). The two sides communicate over a shared HS256 secret, so the API stays stateless and horizontally scalable — there is no session store to coordinate. *Trade-off:* v5 is beta, and `next build` surfaces a `signIn` type-portability issue that requires explicit `NextAuthResult` annotations; the App Router-native API is worth it, and the workaround is a few lines isolated to `auth.ts`.
 
-- **TanStack Query on the client** (paginated reviews) instead of always SSR-ing everything. Pagination beyond page 1 doesn't deserve a full server round-trip; client cache + background refetch is the right primitive.
+- **TanStack Query on the client** for paginated reviews. The first page is server-rendered for SEO and LCP, but subsequent pages don't justify a full server round-trip plus React tree re-render; a client cache with background refetch and stale-while-revalidate is exactly the shape paginated lists want. Using TanStack also gives request deduplication, optimistic updates, and a place to invalidate the cache after a mutation.
 
-- **react-hook-form + Zod resolver** instead of Server Actions for the form layer. The action runs on submit, but the validation happens client-side first via the same Zod schema the server uses. One source of truth.
+- **react-hook-form + Zod resolver** for forms. Validation runs client-side before the Server Action fires, using the same Zod schema the server enforces. The same schema means the same error messages, the same field constraints, and no chance of UI letting through input the API will reject. The Server Action is still the source of truth — the client validation is purely a UX shortcut.
 
 ### Schema choices
 
-- **One review per (user, product) with soft delete + partial unique index.** Matches Amazon/Alza UX, keeps history honest, allows a deleted review to be replaced. The partial unique index `WHERE deleted_at IS NULL` is the single line of SQL that enforces this — far cleaner than a service-layer check and immune to race conditions.
+- **One review per (user, product) with soft delete + partial unique index.** This matches the UX expectation of consumer review sites: you can have one live opinion per product, you can change it, you can delete it and write a new one, but you can't spam. The partial unique index `WHERE deleted_at IS NULL` makes the database the single enforcer — soft-deleted rows do not block a fresh review, and concurrent inserts cannot race past the constraint. A service-layer "check then insert" would have a TOCTOU window even under serial reads; the index closes it for free.
 
-- **`citext` for email — actually no.** Postgres `citext` would have been ideal for case-insensitive uniqueness on email, but it requires a `CREATE EXTENSION` step that bloats the bootstrap. The current schema uses plain `text` with `UNIQUE` — application-level lowercase normalisation would be the next step (currently the email is stored as-typed). Documented limitation; one of the deferred extension points.
+- **`citext` for email — actually no.** Postgres `citext` would be the ideal type for case-insensitive uniqueness on email, but it requires `CREATE EXTENSION citext` in a separate migration, which adds a privileged-DDL step to bootstrap. The current schema stores email as plain `text` with a `UNIQUE` index; application-level lowercase normalisation on input is the planned follow-up. Documented as a deferred extension point — the migration to `citext` is mechanical when it happens.
 
-- **On-the-fly aggregates via SQL view.** Simpler and always correct. The view boundary is a deliberate seam (see "Database → Aggregates view" above) for swapping to event-driven aggregates later.
+- **On-the-fly aggregates via SQL view.** Computing `avg_rating` and `review_count` from the source rows on every read is always correct and impossible to drift from the truth. At the current scale this is also fast — the partial index on `(product_id, created_at) WHERE deleted_at IS NULL` covers the aggregate query. The cost is paying for the aggregation on each read; when traffic grows past that break-even, the view becomes a denormalised column updated by a worker, and the API contract (`ProductSummary`) does not change. This is a deliberately reversible decision.
 
-- **argon2id for password hashing.** Modern default — better resistance to GPU attacks than bcrypt. Deliberately on the API side so credential material never lands in Next.js storage.
+- **argon2id for password hashing.** Memory-hard and tunable, with much better GPU/ASIC resistance than bcrypt and a saner default cost calibration than scrypt. Hashing happens on the API side so the password material never crosses into Next.js storage and the parameters can be re-tuned by deploying just the API.
 
 ### Boundary choices
 
@@ -342,11 +414,11 @@ Design tokens live in `apps/web/src/app/globals.css` as standard shadcn CSS vari
 
 ### Deployment choices
 
-- **Docker Compose as the entry point.** The assignment says "easy to set up", and `docker compose up --build` is the lowest-friction setup for a reviewer. Production-style multi-stage builds for both apps; the API image runs migrations on startup so the first boot is self-healing.
+- **Docker Compose as the entry point.** `docker compose up --build` brings up Postgres, the API, and the web app with one command and no host-side toolchain assumptions. Both apps use production-style multi-stage builds; the API image runs migrations on startup so the first boot is self-healing.
 
-- **Next.js standalone output.** `output: 'standalone'` produces a minimal runtime in the web image, dropping the dependency footprint by ~60%.
+- **Next.js standalone output.** `output: 'standalone'` produces a minimal runtime in the web image, dropping the dependency footprint by ~60% and trimming cold-start time.
 
-- **No Nginx/reverse proxy in compose.** The two services are exposed directly on `:3000` and `:3001`. In a real deployment you'd terminate TLS at a load balancer; for a homework project, surfacing the API on its own port is the more legible setup (a reviewer can curl `:3001/api/docs-json` directly).
+- **No reverse proxy in compose.** The two services are exposed directly on `:3000` and `:3001`. In a real deployment TLS would terminate at a load balancer and both services would sit behind it; surfacing the API on its own port keeps the topology obvious and makes `:3001/api/docs-json` directly inspectable during development.
 
 ### Process choices
 
