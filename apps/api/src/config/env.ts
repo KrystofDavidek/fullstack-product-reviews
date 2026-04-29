@@ -6,7 +6,7 @@ export const Env = z.object({
   DATABASE_URL: z.string().url(),
   JWT_SECRET: z.string().min(16),
   INTERNAL_API_SECRET: z.string().min(16),
-  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 export type Env = z.infer<typeof Env>;
 
