@@ -50,14 +50,16 @@ jobs:
         run: pnpm --filter @app/api test
       - name: API e2e tests
         run: pnpm --filter @app/api test:e2e
-      - name: Web build
-        run: pnpm --filter @app/web build
-      - name: Install Playwright browsers
-        run: pnpm --filter @app/web exec playwright install --with-deps chromium
+      - name: Build API
+        run: pnpm --filter @app/api build
       - name: Start API
         run: |
           (cd apps/api && node dist/main.js &)
           for i in $(seq 1 30); do curl -fsS http://localhost:3001/api/docs-json >/dev/null && break || sleep 2; done
+      - name: Web build
+        run: pnpm --filter @app/web build
+      - name: Install Playwright browsers
+        run: pnpm --filter @app/web exec playwright install --with-deps chromium
       - name: Start Web
         run: |
           (cd apps/web && pnpm start &)
