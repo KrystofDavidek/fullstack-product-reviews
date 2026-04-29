@@ -7,32 +7,29 @@ This document explains the design of the Product Reviews system: how the pieces 
 ## 1. System overview
 
 ```
-                                    ┌─────────────────────────────┐
-                                    │  packages/shared (Zod)      │
-                                    │   • DTO schemas             │
-                                    │   • inferred TS types       │
-                                    └──────────────┬──────────────┘
-                                                   │
-                          ┌────────────────────────┼────────────────────────┐
-                          │ used at compile time   │  used at compile time  │
-                          ▼                        ▼                        │
-                   ┌──────────────┐        ┌──────────────┐                  │
-   Browser ──http──▶  Next.js      │ Bearer │   NestJS     │                  │
-                   │  port 3000   │  JWT   │  port 3001   │                  │
-                   │              │ ─────▶ │              │                  │
-                   │  Auth.js v5  │        │ Passport JWT │                  │
-                   │  RSC + ISR   │  x-internal-secret    │                  │
-                   │  Server      │ ─────▶ │ /auth/*      │                  │
-                   │  Actions     │        │ guard        │                  │
-                   │  TanStack Q. │        │ Drizzle ORM  │                  │
-                   └──────────────┘        │ Swagger      │                  │
-                                           └──────┬───────┘                  │
-                                                  │                          │
-                                                  ▼                          │
-                                           ┌──────────────┐                  │
-                                           │ PostgreSQL16 │                  │
-                                           │  + view      │                  │
-                                           └──────────────┘                  │
+                          ┌─────────────────────────────┐
+                          │  packages/shared (Zod)      │
+                          │   • DTO schemas             │
+                          │   • inferred TS types       │
+                          └──────────────┬──────────────┘
+                                         │ imported at compile time
+                          ┌──────────────┴──────────────┐
+                          ▼                             ▼
+              ┌──────────────────────┐        ┌──────────────────────┐
+              │       Next.js        │        │        NestJS        │
+              │       port 3000      │        │       port 3001      │
+  Browser ──▶ │                      │ Bearer │                      │
+              │  Auth.js v5          │  JWT   │  Passport JWT        │
+              │  RSC + ISR           │ ─────▶ │  /auth/* guard       │
+              │  Server Actions      │        │  Drizzle ORM         │
+              │  TanStack Query      │        │  Swagger             │
+              └──────────────────────┘        └──────────┬───────────┘
+                                                         │
+                                                         ▼
+                                              ┌──────────────────────┐
+                                              │     PostgreSQL 16    │
+                                              │        + view        │
+                                              └──────────────────────┘
 ```
 
 Three runtime components, one shared schema package, one database. Nothing else.
