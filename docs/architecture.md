@@ -441,17 +441,16 @@ Each of these is documented here so a future maintainer knows where the seams ar
 
 | Extension | Where it plugs in | Effort |
 |---|---|---|
-| **Redis cache** in front of `GET /products` and `GET /products/:slug` | `ProductsService` decorator or NestJS interceptor | low |
 | **BullMQ + Redis** for async aggregate recomputation | New `events` module emitting on review CRUD; worker process replaces the SQL view | medium |
 | **Image uploads** (S3-compatible) for products and reviews | New `media` module with presigned-URL endpoint; web side uploads directly | medium |
 | **Helpful-votes** with sort-by-helpful | New `review_votes` table; aggregate column on `reviews` | low |
 | **Moderation** (admin-only flag/delete routes) | New `flags` table; `Role` claim in JWT; admin route guard | medium |
 | **Cursor pagination** for `/products/:slug/reviews` (currently `page`/`pageSize` capped at 50) | Replace offset/limit with `(created_at, id)` cursor; web side adapts query keys | low |
-| **Refresh-token rotation** if API needs to outlive the 1-hour Auth.js session | New `/auth/refresh` endpoint, refresh token table, rotation logic | medium |
-| **OpenTelemetry tracing** | NestJS interceptor, OTLP exporter to a collector | low |
 | **`citext` extension** for case-insensitive email uniqueness | DB migration + drop the application-side normalisation | trivial |
 | **Dark mode** (the palette already supports it; the toggle isn't wired) | Add a `theme-toggle.tsx` client component, persist to localStorage | trivial |
 | **Real product images** | Replace the deterministic gradient blocks with `next/image` + uploaded URLs | trivial after media module |
+
+> Operational concerns — refresh-token rotation, OpenTelemetry, Redis-backed caching, observability, deployment topology — live in §8 "Production hardening" rather than here. This list is for product features that aren't built yet; §8 is for operating what is built.
 
 ---
 
@@ -465,3 +464,33 @@ These are the deliberate "lines" in the codebase where future change is expected
 4. **`apiServerPublic` / `apiServer` split** — separates cacheable from authed server-side fetches.
 5. **`packages/shared` Zod schemas** — single source of truth for the shape of every cross-process payload.
 6. **Server Actions (`server-actions/*.ts`)** — every client-side mutation goes through one of these. Adding new mutations means adding files here, not new client-side fetch calls.
+
+---
+
+## 8. Production hardening
+
+**Deployment.** Ladder by scale: single VM + Compose + Caddy/nginx for TLS → managed container platform (Fly.io, Cloud Run, App Runner, Render) with managed Postgres → Kubernetes (EKS/GKE/AKS) once shared platform infra (ingress, secrets, observability) amortises across ≥5 services. K8s shape: one `Deployment` per app (`replicas ≥ 2`, HPA on CPU + p95 latency), `ClusterIP` Service, single `Ingress`/`Gateway` terminating TLS via cert-manager. Postgres stays out of cluster (RDS, Cloud SQL, Neon). Migrations run as a pre-deploy `Job` (Helm `hook: pre-upgrade`), never on container start — concurrent boots race.
+
+**Container images.** Multi-stage, distroless or `node:20-slim` final stage, non-root user, base image pinned by digest. `pnpm deploy` for the API to drop dev deps. Trivy/Grype scan in CI; cosign sign + admission-controller verify (Kyverno/policy-controller); Syft SBOM attached.
+
+**Secrets & config.** No secrets in git. External Secrets Operator syncing from AWS Secrets Manager / GCP Secret Manager / Vault into K8s `Secret`s. Rotate `JWT_SECRET` and `INTERNAL_API_SECRET` on schedule; needs a `previousSecret` overlap window during JWT rotation (not yet implemented). Per-env `values-{staging,production}.yaml`. `CORS_ORIGIN` is the exact production web origin only.
+
+**Database.** Managed Postgres + PgBouncer in transaction-pooling mode (per-replica `pg.Pool` × HPA replicas blows past Postgres's ~500-conn ceiling without it). Read replicas via a separate `DATABASE_URL_RO` for `apiServerPublic` reads when traffic justifies. Daily full + 7-day PITR; restoration tested quarterly. Migrations forward-compatible with the previous app version (additive columns, two-phase deploy for renames). Hot-table changes split: nullable column → batched backfill → constraint, indexes built `CONCURRENTLY`.
+
+**Networking & TLS.** TLS terminated at ingress (cert-manager + Let's Encrypt, or ACM). HSTS, X-Content-Type-Options, Referrer-Policy, Permissions-Policy headers at the ingress. CSP with `script-src 'self' 'nonce-...'` (Next.js nonce support). Edge rate limiting (Cloudflare/WAF) on the public surface; in-app `@nestjs/throttler` on `/auth/verify-credentials`. Drop the dev `localhost:3000` from the production CORS allowlist.
+
+**Auth hardening.** Drop access-token TTL to ~15 min and add a `refresh_tokens` table (one row per device, revocable) with `/auth/refresh`. RS256/EdDSA + JWKS endpoint when a non-trusted verifier appears (mobile, partner). Account lockout / progressive delay on credential failure; captcha after N failures. TOTP for MFA (passkeys/WebAuthn as the modern default). Email verification + password-reset flows (single-use signed tokens) — both currently absent.
+
+**Observability.** Pino JSON → Loki/Datadog/CloudWatch; propagate `X-Request-Id` end-to-end. `prom-client` `/metrics` on both apps for the four golden signals plus DB pool saturation and event-loop lag. OTel via NestJS interceptor + `@vercel/otel` on the web; trace context end-to-end. Alert on SLO burn rate, not raw latency thresholds. Append-only audit log for login success/failure, password change, role grant — separate retention.
+
+**Resilience.** Add `@Public()` `/healthz` (process) and `/readyz` (DB pool) for K8s liveness/readiness probes — currently absent. `enableShutdownHooks()` + `terminationGracePeriodSeconds: 30` for graceful shutdown. Connection pool: `max × replicas ≤ PgBouncer pool size`. `AbortController` with 5s timeout on `apiServer` fetches; `opossum` circuit breaker if the API gets flaky. Idempotency-key header on retry-able POSTs (review submit relies on the partial unique index today, which only covers the one case).
+
+**Performance & caching.** CDN (Cloudflare/Fastly/CloudFront) in front of the web app — `Cache-Control` honouring Next.js `revalidate`. Redis-backed shared ISR cache (`next.config.js` `cacheHandler`) so multi-replica web tier shares snapshots. `next/image` + image-transform CDN (Cloudflare Images, imgix). `pg_stat_statements` plus a slow-query threshold in logs to catch N+1 regressions and the `product_rating_stats` view's hot-spot moment.
+
+**CI/CD.** Trunk-based, short-lived branches. Build once, tag `:sha-<commit>`, push to registry; staging and prod pull the same digest — never rebuild for prod. Merge to `main` → auto-deploy to staging. Production promotion is a manual gate that pins the staging-tested digest. Migration `Job` runs and must succeed before the app rollout starts; failure rolls back. Canary/blue-green via Argo Rollouts or Flagger with automated analysis on error rate + latency. Renovate weekly; auto-merge dev-dep patches. Gitleaks + Semgrep/CodeQL on every PR.
+
+**Data protection.** PII inventory documented (email, name, image URL, password hash). Right-to-deletion = redact (`name` = "Deleted user", null `email`, keep review body) rather than the current FK cascade — cascade nukes useful catalog content. `/me/export` endpoint returning user data as JSON. Cookie consent banner for EU (session cookies exempt as strictly necessary). DB connections use `sslmode=require`; managed Postgres handles at-rest encryption.
+
+**Backup & DR.** RPO 5–15 min via Postgres PITR; RTO defined and rehearsed before incident. At least one off-region backup copy. Quarterly game-day restoration drill — the first time you restore should never be during an outage.
+
+**Cost & capacity.** Cloud-bill anomaly alerts per environment. HPA bounds: `minReplicas ≥ 2` for HA, `maxReplicas` capped to what Postgres/PgBouncer can sustain. `requests = p95 observed`, `limits = 2× requests` as the starting heuristic; iterate from Prometheus data.
