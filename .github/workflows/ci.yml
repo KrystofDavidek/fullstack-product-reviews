@@ -26,7 +26,7 @@ jobs:
       NEXTAUTH_URL: http://localhost:3000
       NEXT_PUBLIC_API_URL: http://localhost:3001
       INTERNAL_API_URL: http://localhost:3001
-      AUTH_TRUST_HOST: "true"
+      AUTH_TRUST_HOST: 'true'
       GOOGLE_CLIENT_ID: dummy
       GOOGLE_CLIENT_SECRET: dummy
       LOG_LEVEL: fatal

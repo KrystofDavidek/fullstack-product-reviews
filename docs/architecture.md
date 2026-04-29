@@ -145,18 +145,18 @@ This is the minimum viable observability story. The deferred extension (OpenTele
 
 The controls and where each one lives:
 
-| Control | Layer | Notes |
-|---|---|---|
-| Password hashing | API (`AuthService`) | argon2id, parameters tunable per deploy. Hash never leaves the API. |
-| JWT issuance | API | HS256 signed with `JWT_SECRET`. Contains `sub` (user id) and `email`; no roles yet. |
-| JWT validation | API (`JwtAuthGuard`) | Default-on guard; `@Public()` opts a route out. |
-| Internal endpoints | API (`InternalAuthGuard`) | `/auth/*` requires `x-internal-secret` matching `INTERNAL_API_SECRET`. Not callable from the public internet by design. |
-| CORS | API | Allowed origin = the web origin only. No wildcard. |
-| Rate limiting | — | Deferred. Argon2id at the credential boundary already throttles brute force; a `@nestjs/throttler` guard is the planned addition. |
-| Session cookies | Web (Auth.js) | HttpOnly, SameSite=Lax, Secure in production. Session contains the API JWT for forwarding. |
-| Server-only fetcher | Web (`api-server.ts`) | `'server-only'` import guard prevents it from being bundled into client code. |
-| Input validation | Both | Same Zod schema on both sides. The API rejects with `VALIDATION_FAILED` even if the client somehow skips its own check. |
-| Error masking | API (`HttpExceptionFilter`) | Internal exceptions surface as `INTERNAL_ERROR`; details land in the logs, not the response. |
+| Control             | Layer                       | Notes                                                                                                                             |
+| ------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Password hashing    | API (`AuthService`)         | argon2id, parameters tunable per deploy. Hash never leaves the API.                                                               |
+| JWT issuance        | API                         | HS256 signed with `JWT_SECRET`. Contains `sub` (user id) and `email`; no roles yet.                                               |
+| JWT validation      | API (`JwtAuthGuard`)        | Default-on guard; `@Public()` opts a route out.                                                                                   |
+| Internal endpoints  | API (`InternalAuthGuard`)   | `/auth/*` requires `x-internal-secret` matching `INTERNAL_API_SECRET`. Not callable from the public internet by design.           |
+| CORS                | API                         | Allowed origin = the web origin only. No wildcard.                                                                                |
+| Rate limiting       | —                           | Deferred. Argon2id at the credential boundary already throttles brute force; a `@nestjs/throttler` guard is the planned addition. |
+| Session cookies     | Web (Auth.js)               | HttpOnly, SameSite=Lax, Secure in production. Session contains the API JWT for forwarding.                                        |
+| Server-only fetcher | Web (`api-server.ts`)       | `'server-only'` import guard prevents it from being bundled into client code.                                                     |
+| Input validation    | Both                        | Same Zod schema on both sides. The API rejects with `VALIDATION_FAILED` even if the client somehow skips its own check.           |
+| Error masking       | API (`HttpExceptionFilter`) | Internal exceptions surface as `INTERNAL_ERROR`; details land in the logs, not the response.                                      |
 
 The trust boundary is the deployment: `JWT_SECRET` and `INTERNAL_API_SECRET` are shared between the two processes. Anyone inside that boundary is implicitly trusted; anyone outside it must come through `JwtAuthGuard`. Asymmetric keys (RS256) would be necessary if a third party — a mobile app with its own signing key, a partner backend — needed to verify or issue tokens. None do, so symmetric is the right primitive.
 
@@ -245,15 +245,15 @@ The API contract (`ProductSummary` DTO) doesn't change — only where the number
 
 ### Rendering strategy (per route, deliberate)
 
-| Route | Strategy | Why |
-|---|---|---|
-| `/` | **SSG** (`force-static`) | Marketing copy, no per-user data. Build once, serve from CDN. |
-| `/products` | **SSG with ISR** (`revalidate: 60`) | Catalog changes infrequently. Stale-while-revalidate gives cache-fast reads with eventual freshness. |
-| `/products/[slug]` | **ISR** (`revalidate: 300`) + on-demand `revalidatePath` after a new review | Most reads hit the cache; new reviews invalidate the path explicitly. Hybrid time-based + event-based invalidation. |
-| Reviews pages > 1 on product detail | **CSR via TanStack Query** | Avoid bloating SSR payload. First page server-rendered for SEO/LCP, subsequent pages client-fetched. |
-| `/login`, `/register` | **CSR** client components | Form-heavy, interactive, no SEO value. |
-| `/me`, `/me/reviews` | **SSR dynamic** (`force-dynamic`) | Per-user, auth-gated, must never be cached. |
-| `/products/[slug]/review/new` | SSR dynamic + Server Action submit | Auth-gated; mutation goes through a Server Action that calls the API and triggers `revalidatePath` for the product page. |
+| Route                               | Strategy                                                                    | Why                                                                                                                      |
+| ----------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `/`                                 | **SSG** (`force-static`)                                                    | Marketing copy, no per-user data. Build once, serve from CDN.                                                            |
+| `/products`                         | **SSG with ISR** (`revalidate: 60`)                                         | Catalog changes infrequently. Stale-while-revalidate gives cache-fast reads with eventual freshness.                     |
+| `/products/[slug]`                  | **ISR** (`revalidate: 300`) + on-demand `revalidatePath` after a new review | Most reads hit the cache; new reviews invalidate the path explicitly. Hybrid time-based + event-based invalidation.      |
+| Reviews pages > 1 on product detail | **CSR via TanStack Query**                                                  | Avoid bloating SSR payload. First page server-rendered for SEO/LCP, subsequent pages client-fetched.                     |
+| `/login`, `/register`               | **CSR** client components                                                   | Form-heavy, interactive, no SEO value.                                                                                   |
+| `/me`, `/me/reviews`                | **SSR dynamic** (`force-dynamic`)                                           | Per-user, auth-gated, must never be cached.                                                                              |
+| `/products/[slug]/review/new`       | SSR dynamic + Server Action submit                                          | Auth-gated; mutation goes through a Server Action that calls the API and triggers `revalidatePath` for the product page. |
 
 ### The `apiServerPublic` / `apiServer` split
 
@@ -270,7 +270,7 @@ export const apiServerPublic = {
 
 export const apiServer = {
   get: <T>(path, init) => {
-    const session = await auth();              // cookie read → forces dynamic
+    const session = await auth(); // cookie read → forces dynamic
     return fetch(path, { headers: { Authorization: `Bearer ${session.apiToken}` } });
   },
   // post / patch / delete similarly
@@ -311,16 +311,16 @@ There is no global Redux/Zustand store. Each piece of state lives where it belon
 
 The original UI used the default shadcn/Vercel grayscale (white + neutral + 6px corners). The current redesign moves to a **DTC / Glossier-adjacent** vibe — distinct from the framework's defaults but still minimal:
 
-| Token | Value | Rationale |
-|---|---|---|
-| `--background` | `#FFF8F1` cream | Warmer than pure white; sets the boutique tone. |
-| `--primary` | `#FF6B5B` coral | Single confident accent — stands in for the brand colour a real e-shop would have. |
-| `--secondary` | `#FCEDE6` pale peach | Surface for inputs and quiet emphasis blocks. |
-| `--accent` | `#EDE7F6` lavender | Info badges ("In stock", category chips). |
-| `--ring` | coral | Focus rings match the primary brand. |
-| `--radius` | `1rem` (16px) | Generous baseline; cards use `rounded-3xl` (24px), buttons `rounded-full`. |
-| Typography | **Plus Jakarta Sans** via `next/font/google` | Friendly geometric sans, distinct from Inter/Geist. |
-| Shadows | `shadow-soft = 0 8px 24px -8px rgba(42, 27, 20, 0.08)` | Warm-toned soft shadow, no harsh blacks. |
+| Token          | Value                                                  | Rationale                                                                          |
+| -------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `--background` | `#FFF8F1` cream                                        | Warmer than pure white; sets the boutique tone.                                    |
+| `--primary`    | `#FF6B5B` coral                                        | Single confident accent — stands in for the brand colour a real e-shop would have. |
+| `--secondary`  | `#FCEDE6` pale peach                                   | Surface for inputs and quiet emphasis blocks.                                      |
+| `--accent`     | `#EDE7F6` lavender                                     | Info badges ("In stock", category chips).                                          |
+| `--ring`       | coral                                                  | Focus rings match the primary brand.                                               |
+| `--radius`     | `1rem` (16px)                                          | Generous baseline; cards use `rounded-3xl` (24px), buttons `rounded-full`.         |
+| Typography     | **Plus Jakarta Sans** via `next/font/google`           | Friendly geometric sans, distinct from Inter/Geist.                                |
+| Shadows        | `shadow-soft = 0 8px 24px -8px rgba(42, 27, 20, 0.08)` | Warm-toned soft shadow, no harsh blacks.                                           |
 
 Concrete results:
 
@@ -382,11 +382,11 @@ The same `CreateReviewInput` schema runs at step 1, step 2, and step 4. The same
 
 - **NestJS over bare Express.** Bare Express requires inventing project conventions — folder layout, DI, validation pipeline, error envelope, OpenAPI wiring — every time. NestJS supplies all of that as a coherent default, and the decorator-driven controller model integrates directly with `@nestjs/swagger` so the OpenAPI spec stays in sync with the code without a parallel description file. The cost is a heavier runtime and a stricter mental model. For an API of this size that cost is invisible; what we get back is that adding a new module (route + service + repo + tests) is a five-minute, mechanical operation.
 
-- **Drizzle over Prisma.** Drizzle is SQL-first: the schema is TypeScript that mirrors SQL, queries compose like SQL, and there is no codegen step blocking the build. The decisive feature here is that views are first-class — `product_rating_stats` is typed end-to-end, so a `LEFT JOIN` against it returns `avg_rating: number | null` and `review_count: number | null` without any wrapper. Prisma cannot model views as native types; you'd have to fall back to `$queryRaw` and lose the type safety. *Trade-off:* fewer batteries — no Studio GUI, no scaffolded migrations from a single source of truth. Acceptable for a schema with three tables and one view.
+- **Drizzle over Prisma.** Drizzle is SQL-first: the schema is TypeScript that mirrors SQL, queries compose like SQL, and there is no codegen step blocking the build. The decisive feature here is that views are first-class — `product_rating_stats` is typed end-to-end, so a `LEFT JOIN` against it returns `avg_rating: number | null` and `review_count: number | null` without any wrapper. Prisma cannot model views as native types; you'd have to fall back to `$queryRaw` and lose the type safety. _Trade-off:_ fewer batteries — no Studio GUI, no scaffolded migrations from a single source of truth. Acceptable for a schema with three tables and one view.
 
-- **REST + OpenAPI over GraphQL/tRPC.** The domain is CRUD-shaped, the endpoints map cleanly to HTTP verbs, and OpenAPI gives a generated, browsable contract that any HTTP client can consume. tRPC was considered (fully TS, no codegen, monorepo-native), but it ties both ends to a TypeScript runtime and trades away the language-agnostic contract OpenAPI provides. *Trade-off:* type safety across the boundary is not automatic — the Zod schemas in `packages/shared` carry that responsibility instead, and the API and web side must both consume them.
+- **REST + OpenAPI over GraphQL/tRPC.** The domain is CRUD-shaped, the endpoints map cleanly to HTTP verbs, and OpenAPI gives a generated, browsable contract that any HTTP client can consume. tRPC was considered (fully TS, no codegen, monorepo-native), but it ties both ends to a TypeScript runtime and trades away the language-agnostic contract OpenAPI provides. _Trade-off:_ type safety across the boundary is not automatic — the Zod schemas in `packages/shared` carry that responsibility instead, and the API and web side must both consume them.
 
-- **Auth.js (NextAuth v5 beta) on Next.js, JWT validated by NestJS.** Authentication splits along the natural boundary: OAuth redirects, session cookies, and the user-facing sign-in pages live where the browser is (Next.js); password hashing and JWT issuance live where the database is (the API). The two sides communicate over a shared HS256 secret, so the API stays stateless and horizontally scalable — there is no session store to coordinate. *Trade-off:* v5 is beta, and `next build` surfaces a `signIn` type-portability issue that requires explicit `NextAuthResult` annotations; the App Router-native API is worth it, and the workaround is a few lines isolated to `auth.ts`.
+- **Auth.js (NextAuth v5 beta) on Next.js, JWT validated by NestJS.** Authentication splits along the natural boundary: OAuth redirects, session cookies, and the user-facing sign-in pages live where the browser is (Next.js); password hashing and JWT issuance live where the database is (the API). The two sides communicate over a shared HS256 secret, so the API stays stateless and horizontally scalable — there is no session store to coordinate. _Trade-off:_ v5 is beta, and `next build` surfaces a `signIn` type-portability issue that requires explicit `NextAuthResult` annotations; the App Router-native API is worth it, and the workaround is a few lines isolated to `auth.ts`.
 
 - **TanStack Query on the client** for paginated reviews. The first page is server-rendered for SEO and LCP, but subsequent pages don't justify a full server round-trip plus React tree re-render; a client cache with background refetch and stale-while-revalidate is exactly the shape paginated lists want. Using TanStack also gives request deduplication, optimistic updates, and a place to invalidate the cache after a mutation.
 
@@ -404,9 +404,9 @@ The same `CreateReviewInput` schema runs at step 1, step 2, and step 4. The same
 
 ### Boundary choices
 
-- **`packages/shared` as the type seam.** Shared Zod schemas eliminate the "did the form forget to validate the maximum length?" class of bugs. *Trade-off:* every change to a DTO ripples through the build of both apps. Worth it.
+- **`packages/shared` as the type seam.** Shared Zod schemas eliminate the "did the form forget to validate the maximum length?" class of bugs. _Trade-off:_ every change to a DTO ripples through the build of both apps. Worth it.
 
-- **Internal API endpoints (`x-internal-secret` guard).** `/auth/register` and friends are deliberately not exposed to the public internet. Auth.js calls them with the shared secret; an attacker would have to compromise the deployment to reach them. *Trade-off:* no client-side registration via direct API call — but that's the intended UX anyway.
+- **Internal API endpoints (`x-internal-secret` guard).** `/auth/register` and friends are deliberately not exposed to the public internet. Auth.js calls them with the shared secret; an attacker would have to compromise the deployment to reach them. _Trade-off:_ no client-side registration via direct API call — but that's the intended UX anyway.
 
 - **HS256 (symmetric) JWT.** Both processes belong to the same trust boundary; no third party verifies the token. Asymmetric keys (RS256) would be necessary if mobile clients or partners signed independently. They don't, so HS256 is correct.
 
@@ -427,6 +427,7 @@ The same `CreateReviewInput` schema runs at step 1, step 2, and step 4. The same
 - **TDD on the three core services (auth, products, reviews) with in-memory fakes.** The repository interface lets the service be tested without Postgres. The Drizzle implementation is exercised end-to-end via the API e2e suite, which uses a real Postgres service container in CI.
 
 - **Two-stage testing pyramid.**
+
   1. Unit tests on services with in-memory fakes — fast, deterministic.
   2. API e2e via supertest against the real Postgres — covers integration concerns.
   3. Playwright smoke against the full stack — covers the whole register → login → review path. Verifies that Auth.js, the JWT, the API, and the SQL constraint all line up.
@@ -439,16 +440,16 @@ The same `CreateReviewInput` schema runs at step 1, step 2, and step 4. The same
 
 Each of these is documented here so a future maintainer knows where the seams are.
 
-| Extension | Where it plugs in | Effort |
-|---|---|---|
-| **BullMQ + Redis** for async aggregate recomputation | New `events` module emitting on review CRUD; worker process replaces the SQL view | medium |
-| **Image uploads** (S3-compatible) for products and reviews | New `media` module with presigned-URL endpoint; web side uploads directly | medium |
-| **Helpful-votes** with sort-by-helpful | New `review_votes` table; aggregate column on `reviews` | low |
-| **Moderation** (admin-only flag/delete routes) | New `flags` table; `Role` claim in JWT; admin route guard | medium |
-| **Cursor pagination** for `/products/:slug/reviews` (currently `page`/`pageSize` capped at 50) | Replace offset/limit with `(created_at, id)` cursor; web side adapts query keys | low |
-| **`citext` extension** for case-insensitive email uniqueness | DB migration + drop the application-side normalisation | trivial |
-| **Dark mode** (the palette already supports it; the toggle isn't wired) | Add a `theme-toggle.tsx` client component, persist to localStorage | trivial |
-| **Real product images** | Replace the deterministic gradient blocks with `next/image` + uploaded URLs | trivial after media module |
+| Extension                                                                                      | Where it plugs in                                                                 | Effort                     |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------- |
+| **BullMQ + Redis** for async aggregate recomputation                                           | New `events` module emitting on review CRUD; worker process replaces the SQL view | medium                     |
+| **Image uploads** (S3-compatible) for products and reviews                                     | New `media` module with presigned-URL endpoint; web side uploads directly         | medium                     |
+| **Helpful-votes** with sort-by-helpful                                                         | New `review_votes` table; aggregate column on `reviews`                           | low                        |
+| **Moderation** (admin-only flag/delete routes)                                                 | New `flags` table; `Role` claim in JWT; admin route guard                         | medium                     |
+| **Cursor pagination** for `/products/:slug/reviews` (currently `page`/`pageSize` capped at 50) | Replace offset/limit with `(created_at, id)` cursor; web side adapts query keys   | low                        |
+| **`citext` extension** for case-insensitive email uniqueness                                   | DB migration + drop the application-side normalisation                            | trivial                    |
+| **Dark mode** (the palette already supports it; the toggle isn't wired)                        | Add a `theme-toggle.tsx` client component, persist to localStorage                | trivial                    |
+| **Real product images**                                                                        | Replace the deterministic gradient blocks with `next/image` + uploaded URLs       | trivial after media module |
 
 > Operational concerns — refresh-token rotation, OpenTelemetry, Redis-backed caching, observability, deployment topology — live in §8 "Production hardening" rather than here. This list is for product features that aren't built yet; §8 is for operating what is built.
 

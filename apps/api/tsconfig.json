@@ -8,7 +8,10 @@
     "emitDecoratorMetadata": true,
     "target": "ES2022",
     "baseUrl": ".",
-    "paths": { "@app/shared": ["../../packages/shared/dist", "../../packages/shared/src"], "@app/shared/*": ["../../packages/shared/dist/*", "../../packages/shared/src/*"] }
+    "paths": {
+      "@app/shared": ["../../packages/shared/dist", "../../packages/shared/src"],
+      "@app/shared/*": ["../../packages/shared/dist/*", "../../packages/shared/src/*"]
+    }
   },
   "include": ["src", "test", "drizzle.config.ts"]
 }

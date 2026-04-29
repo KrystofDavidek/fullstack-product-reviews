@@ -1,1 +1,4 @@
-module.exports = { extends: ['../../.eslintrc.cjs'], parserOptions: { tsconfigRootDir: __dirname } };
+module.exports = {
+  extends: ['../../.eslintrc.cjs'],
+  parserOptions: { tsconfigRootDir: __dirname },
+};

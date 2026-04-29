@@ -19,6 +19,7 @@ docker compose up --build
 - API docs (Swagger UI): http://localhost:3001/api/docs
 
 Seeded users (password `password1`):
+
 - alice@example.com (credentials only)
 - bob@example.com (Google demo, sub `google-bob`)
 - carol@example.com (both credentials and Google)
@@ -73,18 +74,18 @@ docs/architecture.md       # design rationale + trade-offs (start here)
 
 ## Scripts
 
-| Command | Purpose |
-|---|---|
-| `pnpm dev` | Run API + web in watch mode (parallel) |
-| `pnpm build` | Build all workspaces |
-| `pnpm typecheck` | Typecheck everything |
-| `pnpm lint` | Lint everything |
-| `pnpm test` | Unit tests across workspaces |
-| `pnpm --filter @app/api test:e2e` | API e2e tests (needs Postgres) |
-| `pnpm --filter @app/web e2e:install` | One-time Playwright browser install |
-| `pnpm --filter @app/web e2e` | Playwright smoke (needs API + web running) |
-| `pnpm db:migrate` | Apply Drizzle migrations |
-| `pnpm db:seed` | Seed demo data |
+| Command                              | Purpose                                    |
+| ------------------------------------ | ------------------------------------------ |
+| `pnpm dev`                           | Run API + web in watch mode (parallel)     |
+| `pnpm build`                         | Build all workspaces                       |
+| `pnpm typecheck`                     | Typecheck everything                       |
+| `pnpm lint`                          | Lint everything                            |
+| `pnpm test`                          | Unit tests across workspaces               |
+| `pnpm --filter @app/api test:e2e`    | API e2e tests (needs Postgres)             |
+| `pnpm --filter @app/web e2e:install` | One-time Playwright browser install        |
+| `pnpm --filter @app/web e2e`         | Playwright smoke (needs API + web running) |
+| `pnpm db:migrate`                    | Apply Drizzle migrations                   |
+| `pnpm db:seed`                       | Seed demo data                             |
 
 ## Quality gates
 

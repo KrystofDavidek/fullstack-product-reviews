@@ -7,11 +7,11 @@ services:
       POSTGRES_PASSWORD: reviews
       POSTGRES_DB: reviews
     ports:
-      - "5432:5432"
+      - '5432:5432'
     volumes:
       - pg-reviews-dev-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U reviews -d reviews"]
+      test: ['CMD-SHELL', 'pg_isready -U reviews -d reviews']
       interval: 2s
       timeout: 2s
       retries: 20

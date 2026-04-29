@@ -5,11 +5,11 @@ services:
       POSTGRES_USER: reviews
       POSTGRES_PASSWORD: reviews
       POSTGRES_DB: reviews
-    ports: ["5432:5432"]
+    ports: ['5432:5432']
     volumes:
       - pg-reviews-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U reviews -d reviews"]
+      test: ['CMD-SHELL', 'pg_isready -U reviews -d reviews']
       interval: 2s
       timeout: 2s
       retries: 20
@@ -25,7 +25,7 @@ services:
       NODE_ENV: production
     depends_on:
       postgres: { condition: service_healthy }
-    ports: ["3001:3001"]
+    ports: ['3001:3001']
     command: sh -c "cd apps/api && node dist/db/migrate.js && cd /app && node apps/api/dist/main.js"
 
   web:
@@ -40,11 +40,11 @@ services:
       NEXTAUTH_URL: http://localhost:3000
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-dev-shared-secret-change-me}
       JWT_SECRET: ${JWT_SECRET:-dev-shared-secret-change-me}
-      AUTH_TRUST_HOST: "true"
+      AUTH_TRUST_HOST: 'true'
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     depends_on: [api]
-    ports: ["3000:3000"]
+    ports: ['3000:3000']
 
 volumes:
   pg-reviews-data:
